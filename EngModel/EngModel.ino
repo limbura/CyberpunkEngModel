@@ -88,6 +88,7 @@ void setup() {
 
 	PRINTL("======= Запуск завершен =======");
 	log_i("======= Запуск завершен =======");
+
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -101,18 +102,22 @@ void loop() {
 		switch (fConfirmedScanResult) {
 		case FScanResult::IDLE_ERROR:
 			// TODO вывести сообщение на дисплей
+			log_e("FScanResult IDLE_ERROR");
 			while (true) delay(1000);
 			break;
 		case FScanResult::IO_ERROR:
 			// TODO вывести сообщение на дисплей
+			log_e("FScanResult IO_ERROR");
 			while (true) delay(1000);
 			break;
 		case FScanResult::TOO_MANY_CONTACTS:
 			// TODO вывести сообщение на дисплей
+			log_e("FScanResult TOO_MANY_CONTACTS (подтвержден таймером)");
 			while (true) delay(1000);
 			break;
 		case FScanResult::UNSTABLE:
 			// TODO вывести сообщение на дисплей
+			log_e("FScanResult UNSTABLE (подтвержден таймером)");
 			while (true) delay(1000);
 			break;
 		case FScanResult::OK:
@@ -120,10 +125,12 @@ void loop() {
 			if (fConfirmedCombination == FCombination{}) {
 				// Ничего не соединено
 				// TODO открыть экран дисплея ожидания соединений
+				log_i("Успешно обнаружено отсутствие соединений.");
 			}
 			else {
 				// Есть допустимое соединение
 				// TODO проверить по базе рецептов и при совпадении / не совпадении открывать соответствующие экраны
+				log_i("Успешно обнаружено новое соединение.");
 			}
 			break;
 		default:
