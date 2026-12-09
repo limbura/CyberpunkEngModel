@@ -226,7 +226,7 @@ FScanResult fScan(PinControl& pinControl, FCombination& combination) {
                 _connectedCount++;
                 if (_connectedCount > 1) {
 					// Обнаружено соединение более двух контактов
-					log_w("Соединение более трех контактов: не подтверждено таймером.");
+					log_v("Соединение трех или более контактов: не подтверждено таймером.");
                     return FScanResult::TOO_MANY_CONTACTS;
                 }
                 _combination[i] = static_cast<FContact>(j);
@@ -253,8 +253,8 @@ bool fProcessing(PinControl& pinControl) {
 	static FScanResult prevScanResult = _scanResult;
 
 	// Прошлые подтвержденные данные
-	const FCombination _prevConfirmedCombination = fConfirmedScanResult;
-	const FScanResult _prevConfirmedScanResult = fConfirmedCombination;
+	const FCombination _prevConfirmedCombination = fConfirmedCombination;
+	const FScanResult _prevConfirmedScanResult = fConfirmedScanResult;
 	
 	// Проверить результат сканирования
 	switch (_scanResult) {
@@ -266,28 +266,19 @@ bool fProcessing(PinControl& pinControl) {
 			break;
 		case FScanResult::OK:
 		case FScanResult::TOO_MANY_CONTACTS:
-			// Состояния, требующие подтверждения по таймеру
-			static TonTimer fastTimer;
-			fastTimer.Parameters(
-				(_scanResult == prevScanResult && _combination == prevCombination),
-				static_cast<float>(F_SCAN_CONFIRM_MS),
-				TimeFormat::Miliseconds
-			);
-			if (fastTimer.Q()) {
-				// Результаты сканирования подтверждены таймером
-				fConfirmedScanResult = _scanResult;
-				fConfirmedCombination = _combination;
-			}
-			break;
 		case FScanResult::UNSTABLE:
-			// Состояние, требующее длительного подтверждения по таймеру
-			static TonTimer longTimer;
-			longTimer.Parameters(
+			// Состояния, требующие подтверждения по таймеру
+			static TonTimer resultTimer;
+			resultTimer.Parameters(
 				(_scanResult == prevScanResult && _combination == prevCombination),
-				static_cast<float>(F_SCAN_CONFIRM_UNSTABLE_MS),
+				static_cast<float>(		// Для UNSTABLE увеличенное время
+					_scanResult == FScanResult::UNSTABLE
+					? F_SCAN_CONFIRM_UNSTABLE_MS
+					: F_SCAN_CONFIRM_MS
+				),
 				TimeFormat::Miliseconds
 			);
-			if (longTimer.Q()) {
+			if (resultTimer.Q()) {
 				// Результаты сканирования подтверждены таймером
 				fConfirmedScanResult = _scanResult;
 				fConfirmedCombination = _combination;
@@ -302,7 +293,7 @@ bool fProcessing(PinControl& pinControl) {
 
 	// Обнаружение изменения подтвержденных данных сканирования
 	bool _newFlag = false;
-	if (fConfirmedScanResult != _prevConfirmedCombination || fConfirmedCombination != _prevConfirmedScanResult) {
+	if (fConfirmedScanResult != _prevConfirmedScanResult || fConfirmedCombination != _prevConfirmedCombination) {
 		_newFlag = true;
 	}
 
