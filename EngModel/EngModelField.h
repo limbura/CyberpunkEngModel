@@ -26,13 +26,35 @@ static_assert(F_SIZE < 31, "Для игрового поля на более 30 
 
 FScanResult fConfirmedScanResult = FScanResult::NOT_SCANNED;	// Подтвержденный текущий результат сканирования поля
 FCombination fConfirmedCombination = {};						// Подтвержденная текущая комбинация на игровом поле
+static bool fSafetyBlock = true;								// Блокировка сканирования до успешной инициализации поля чтобы не спалить пины КЗ
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // ФУНКЦИИ //
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+// Вывод всех соединений комбинации в лог
+/* 
+Например:
+[I] F01 <-> F07
+[I] F04 <-> F12
+[I] F15 <-> F23
+*/
+void fLogCombination(const FCombination& combination) {
+    for (uint8_t i = 1; i <= F_SIZE; i++) {
+        // Выводить каждое соединение только один раз
+        if (combination[i] > i) {
+            log_i("F%02u <-> F%02u",
+                i,
+                static_cast<unsigned int>(combination[i]));
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Инициализация пинов, TRUE при успехе, при FALSE нельзя выполнять сканирование поля - риск КЗ
 bool fInit(PinControl& pinControl) {
+
+	fSafetyBlock = true;
 
 	// Все пины поля в режим входа с подтяжкой
 	bool _ok = true;
@@ -54,6 +76,7 @@ bool fInit(PinControl& pinControl) {
 	}
 	if (!_ok) return false;
 
+	fSafetyBlock = false;
 	log_d("Инициализация игрового поля ОК.");
 	return true;
 }
@@ -120,6 +143,7 @@ bool fCheckIdleState(PinControl& pinControl) {
 
 	if (!_readOk) {
 		// Ошибка чтения контактов
+		log_e("Ошибка чтения контактов при проверке исходного состояния поля.");
 		return false;
 	}
 
@@ -189,6 +213,7 @@ FScanResult fScan(PinControl& pinControl, FCombination& combination) {
 
         // Проверить результат чтения
         if (!_readOk) {
+			log_e("Ошибка чтения поля при сканировании контакта F%02u", i);
             return FScanResult::IO_ERROR;
         }
 
@@ -208,7 +233,13 @@ FScanResult fScan(PinControl& pinControl, FCombination& combination) {
             if (bitRead(_groups[i], j)) {
                 // Соединенные друг с другом контакты должны принадлежать одной и той же группе
                 if (_groups[i] != _groups[j]) {
-					log_v("Несогласованное состояние контактов при сканировании.");
+					log_v(
+						"Несогласованные группы F%02u и F%02u: %s != %s",
+						i,
+						j,
+						std::bitset<F_SIZE + 1>(_groups[i]).to_string().c_str(),
+						std::bitset<F_SIZE + 1>(_groups[j]).to_string().c_str()
+					);
                     return FScanResult::UNSTABLE;
                 }
             }
@@ -226,7 +257,12 @@ FScanResult fScan(PinControl& pinControl, FCombination& combination) {
                 _connectedCount++;
                 if (_connectedCount > 1) {
 					// Обнаружено соединение более двух контактов
-					log_v("Соединение трех или более контактов: не подтверждено таймером.");
+					log_v(
+						"Соединение трех или более контактов: F%02u, группа %s. "
+						"Не подтверждено таймером.",
+						i,
+						std::bitset<F_SIZE + 1>(_groups[i]).to_string().c_str()
+					);
                     return FScanResult::TOO_MANY_CONTACTS;
                 }
                 _combination[i] = static_cast<FContact>(j);
@@ -244,14 +280,9 @@ FScanResult fScan(PinControl& pinControl, FCombination& combination) {
 // Поиск комбинаций, вызывать каждый цикл, возвращает true когда данные сканирования изменились, обновляет переменные с текущими подтвержденными данными сканирования
 bool fProcessing(PinControl& pinControl) {
 
-	// Дополнительная блокировка дальнейших сканирований при критических ошибках, которые могут привести к КЗ если продолжить сканирование после них без успешной переинициализации пинов поля
-	static bool safetyBlock = false;
-
-	if (safetyBlock) {
+	if (fSafetyBlock) {
 		// Активна блокировка сканирования
-		log_e("Попытка продолжать сканирование после критической ошибки заблокирована! Необходимо успешно переинициализировать пины поля!");
-		fConfirmedScanResult = FScanResult::NOT_SCANNED;
-		fConfirmedCombination = FCombination{};
+		log_v("Попытка продолжения сканирования при блокировке безопасности fSafetyBlock. Ошибка в программе.");
 		return false;
 	}
 
@@ -274,7 +305,8 @@ bool fProcessing(PinControl& pinControl) {
 			// Критические ошибки - подтверждаются сразу при появлении
 			fConfirmedScanResult = _scanResult;
 			fConfirmedCombination = FCombination{};
-			safetyBlock = true;
+			fSafetyBlock = true;
+			log_e("Критическая ошибка. Сканирование поля заблокировано до успешной переинициализации пинов.");
 			break;
 		case FScanResult::OK:
 		case FScanResult::TOO_MANY_CONTACTS:
@@ -298,6 +330,8 @@ bool fProcessing(PinControl& pinControl) {
 			break;
 		default:
 			log_e("Недопустимый FScanResult: %u", static_cast<uint8_t>(_scanResult));
+			fSafetyBlock = true;
+			log_e("Критическая ошибка. Сканирование поля заблокировано до успешной переинициализации пинов.");
 			fConfirmedScanResult = FScanResult::IO_ERROR;
 			fConfirmedCombination = FCombination{};
 			break;
@@ -316,7 +350,6 @@ bool fProcessing(PinControl& pinControl) {
 	return _newFlag;
 
 }
-
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 #endif    // EngModelField_h
