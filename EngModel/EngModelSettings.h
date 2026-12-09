@@ -11,7 +11,8 @@
 
 #include <MCP23017.h>														// MCP расширитель пинов
 #include "EngModelPinControl.h"												// Типы данных для установки игрового поля
-#include <stdint.h>															// Для std::array
+#include <stdint.h>
+#include <array>
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // ОБЪЯВЛЕНИЯ //
@@ -47,9 +48,11 @@ constexpr uint16_t 		TFT_COLOR_TEXT_ERROR 		= 0;					// Цвет текста э
 
 // CS всегда на GND т.к. одно устройство на шине
 #define 				TFT_PIN_DC   				21						// Пин TFT дисплея DC (RS, AO) (data/command)
-#define 				TFT_PIN_MCP_RST  			7						// Пин TFT дисплея RST (reset) - ПОДКЛЮЧЕН К MCP расширителю пинов!
 #define					TFT_PIN_SPI_SCK				12						// Пин TFT дисплея шина SPI SCK
 #define					TFT_PIN_SPI_MOSI			13						// Пин TFT дисплея шина SPI SCK (SDA)
+
+constexpr PinControl::Pin TFT_PIN_RST 										// Пин TFT дисплея RST (reset)
+= {PinControl::Device::MCP, 7};
 
 // MCP расширитель пинов -------------------------------------------------------------------------------------------------------------------------------------------
 #define					MCP_PIN_I2C_SDA				2						// Пин MCP I2C SDA

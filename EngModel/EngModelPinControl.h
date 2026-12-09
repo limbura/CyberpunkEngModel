@@ -27,7 +27,6 @@ public:
         uint8_t i2cSda;											// Пин I2C SDA
         uint8_t i2cScl;											// Пин I2C SCL
         uint32_t i2cFreq;										// Частота I2C для работы с MCP
-        uint8_t tftResetPin;									// Пин RESET TFT
     };
 
 	// К чему подключен физический пин устройства - ESP32 или MCP расширитель пинов
@@ -58,62 +57,6 @@ private:
     MCP mcp;													// MCP расширитель пинов
 
 public:
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// Инициализация MCP расширителя пинов, при ошибке зависнет в цикле, расчитано на перезапуск вручную или по watchdog
-	void mcpInit() {
-
-		// I2C для MPC
-		if (!Wire.begin(config.i2cSda, config.i2cScl, config.i2cFreq)) {
-			log_e("Ошибка инициализации шины I2C для расширителя пинов MCP.");
-			while (true) delay(1000);
-		}
-		log_d("Инициализация I2C OK.");
-
-		// MCP расширитель пинов
-		MCP23017::Status _mcpStatus = mcp.init();
-		if (_mcpStatus != MCP23017::Status::Ok) {
-			log_e(
-				"Ошибка инициализации расширителя пинов MCP: %u",
-				static_cast<unsigned int>(_mcpStatus)
-			);
-			while (true) delay(1000);
-		}
-		log_d("Инициализация MCP OK.");
-
-	}
-
-	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// Сброс TFT ногой RST подключенной к MCP, при ошибке зависнет в цикле, расчитано на перезапуск вручную или по watchdog
-	void tftReset() {
-		MCP23017::Status _mcpStatus = mcp.pinDigitalWrite(config.tftResetPin, MCP23017::Output::Low);
-		if (_mcpStatus != MCP23017::Status::Ok) {
-			log_e(
-				"Ошибка MCP: выключение пина RST дисплея: %u",
-				static_cast<unsigned int>(_mcpStatus)
-			);
-			while (true) delay(1000);
-		}
-		_mcpStatus = mcp.pinMode(config.tftResetPin, MCP23017::Mode::Output);
-		if (_mcpStatus != MCP23017::Status::Ok) {
-			log_e(
-				"Ошибка MCP: переключение пина RST дисплея на Output: %u",
-				static_cast<unsigned int>(_mcpStatus)
-			);
-			while (true) delay(1000);
-		}
-		delay(100);
-		_mcpStatus = mcp.pinDigitalWrite(config.tftResetPin, MCP23017::Output::High);
-		if (_mcpStatus != MCP23017::Status::Ok) {
-			log_e(
-				"Ошибка MCP: включение пина RST дисплея: %u",
-				static_cast<unsigned int>(_mcpStatus)
-			);
-			while (true) delay(1000);
-		}
-		delay(200);
-		log_d("Сброс TFT выполнен.");
-	}
 
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Настройка режима одного пина, возвращает TRUE при успехе. 
@@ -251,6 +194,7 @@ public:
 	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Чтение всех пинов MCP одной I2C транзакцией для ускорения, возвращает TRUE при успешном чтении, значения в states
 	bool readAllMcp(uint16_t& states) {
+		states = 0;
 		uint16_t _states = 0;
 		MCP23017::Status _status = mcp.portsDigitalRead(_states);
 		if (_status != MCP23017::Status::Ok) {
@@ -259,6 +203,43 @@ public:
 		}
 		states = _states;
 		return true;
+	}
+
+	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// Инициализация MCP расширителя пинов, при ошибке зависнет в цикле, расчитано на перезапуск вручную или по watchdog
+	void mcpInit() {
+
+		// I2C для MPC
+		if (!Wire.begin(config.i2cSda, config.i2cScl, config.i2cFreq)) {
+			log_e("Ошибка инициализации шины I2C для расширителя пинов MCP.");
+			while (true) delay(1000);
+		}
+		log_d("Инициализация I2C OK.");
+
+		// MCP расширитель пинов
+		MCP23017::Status _mcpStatus = mcp.init();
+		if (_mcpStatus != MCP23017::Status::Ok) {
+			log_e(
+				"Ошибка инициализации расширителя пинов MCP: %u",
+				static_cast<unsigned int>(_mcpStatus)
+			);
+			while (true) delay(1000);
+		}
+
+		// Контакты GPA7 и GPB7 перевести в режим выходов по рекомендации производителя чипа MCP т.к. использование их как входов может нарушить обмен I2C из-за аппаратного бага производителя
+		Pin _gpa7 = {Device::MCP, 7};
+		if (!digitalWrite(_gpa7, false) || !pinMode(_gpa7, OUTPUT)) {
+			log_e("Ошибка инициализации GPIO GPA7.");
+			while (true) delay(1000);
+		}
+		Pin _gpb7 = {Device::MCP, 15};
+		if (!digitalWrite(_gpb7, false) || !pinMode(_gpb7, OUTPUT)) {
+			log_e("Ошибка инициализации GPIO GPB7.");
+			while (true) delay(1000);
+		}
+
+		log_d("Инициализация MCP OK.");
+
 	}
 
 };

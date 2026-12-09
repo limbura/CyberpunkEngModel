@@ -289,7 +289,9 @@ String tftFormatNumber(int32_t balance, const String& unit = "") {
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 // Инициализация дисплея, ссылка на объект PinControl для управления ногой Reset дисплея в ручном режиме т.к. она подключена к MCP
+// При ошибках зависает в цикле, требует внешней перезагрузки или watchdog
 void tftInit(PinControl &pinControl) {
+
 	// Инициализация SPI - MISO не используется т.к. дисплей ничего не отправляет, CS (SS) всегда подключен к GND т.к. одно устройство на шине
 	if (!SPI.begin(TFT_PIN_SPI_SCK, -1, TFT_PIN_SPI_MOSI, -1)) {
 		log_e("Ошибка инициализации SPI.");
@@ -301,8 +303,25 @@ void tftInit(PinControl &pinControl) {
 	tftColorBack = TFT_COLOR_BACK_IDLE;
 	tftColorText = TFT_COLOR_TEXT_IDLE;
 
-	// Аппаратный сброс дисплея через MCP
-	pinControl.tftReset();
+	// Аппаратный сброс дисплея
+	if (!pinControl.digitalWrite(TFT_PIN_RST, false)) {
+		// Ошибка установки сброса в 0
+		log_e("Ошибка выключения пина RST дисплея.");
+		while (true) delay(1000);
+	}
+	if (!pinControl.pinMode(TFT_PIN_RST, OUTPUT)) {
+		// Ошибка переключения сброса в Output
+		log_e("Ошибка переключение пина RST дисплея на Output.");
+		while (true) delay(1000);
+	}
+	delay(100);
+	if (!pinControl.digitalWrite(TFT_PIN_RST, true)) {
+		// Ошибка установки сброса в 1
+		log_e("Ошибка включения пина RST дисплея.");
+		while (true) delay(1000);
+	}
+	delay(200);
+	log_d("Сброс TFT выполнен.");
 
 	tft.initR(INITR_BLACKTAB);							// Инициализация
 	tft.setRotation(TFT_ROTATION);						// Положение дисплея
