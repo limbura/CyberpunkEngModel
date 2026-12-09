@@ -9,89 +9,113 @@
 // БИБЛИОТЕКИ //
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#include "EngModelSettings.h"							// Настройки
-#include <Wire.h>										// I2C для работы с MCP
-#include <MCP23017.h>									// MCP расширитель пинов
+#include <Wire.h>												// I2C для работы с MCP
+#include <MCP23017.h>											// MCP расширитель пинов
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// ОБЪЯВЛЕНИЯ //
+// КЛАСС //
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-using MCP = MCP23017::MCP23017_IO<>;					// Для сокращения длинной записи класса MCP из библиотеки
-MCP mcp(MCP_ADDR, Wire);								// MCP расширитель пинов
+class PinControl {
 
-// К чему подключен физический пин устройства - ESP32 или MCP расширитель пинов
-enum class PinControlDevice : uint8_t {
-    NONE,
-    ESP,
-    MCP
+public:
+
+	// Параметры
+	struct Config {
+        uint8_t mcpAddr;										// Адрес MCP (задается подключением пинов А0-А2, если все подключены к GND то 0x20)
+        uint8_t i2cSda;											// Пин I2C SDA
+        uint8_t i2cScl;											// Пин I2C SCL
+        uint32_t i2cFreq;										// Частота I2C для работы с MCP
+        uint8_t tftResetPin;									// Пин RESET TFT
+    };
+
+	// К чему подключен физический пин устройства - ESP32 или MCP расширитель пинов
+	enum class Device : uint8_t {
+		NONE,
+		ESP,
+		MCP
+	};
+
+	// Подключение пина - устройство к которому он подключен (ESP или MCP) и номер пина на устройстве
+	struct Pin {
+		Device device;
+		uint8_t pin;
+	};
+
+	// Конструктор
+	explicit PinControl(const Config& config)
+	: _config(config),
+	mcp(
+		static_cast<MCP23017::I2CAddress>(config.mcpAddr),
+    	Wire
+	) {}
+
+private:
+
+	using MCP = MCP23017::MCP23017_IO<>;						// Для сокращения длинной записи класса MCP из библиотеки
+    MCP mcp;													// MCP расширитель пинов
+	Config config;												// Параметры
+
+public:
+
+	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// Инициализация MCP расширителя пинов, при ошибке зависнет в цикле, расчитано на перезапуск вручную или по watchdog
+	void mcpInit() {
+
+		// I2C для MPC
+		if (!Wire.begin(config.i2cSda, config.i2cScl, config.i2cFreq)) {
+			log_e("Ошибка инициализации шины I2C для расширителя пинов MCP.");
+			while (true) delay(1000);
+		}
+		log_d("Инициализация I2C OK.");
+
+		// MCP расширитель пинов
+		MCP23017::Status _mcpStatus = mcp.init();
+		if (_mcpStatus != MCP23017::Status::Ok) {
+			log_e(
+				"Ошибка инициализации расширителя пинов MCP: %u",
+				static_cast<unsigned int>(_mcpStatus)
+			);
+			while (true) delay(1000);
+		}
+		log_d("Инициализация MCP OK.");
+
+	}
+
+	////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+	// Сброс TFT ногой RST подключенной к MCP, при ошибке зависнет в цикле, расчитано на перезапуск вручную или по watchdog
+	void tftReset() {
+		MCP23017::Status _mcpStatus = mcp.pinDigitalWrite(config.tftResetPin, MCP23017::Output::Low);
+		if (_mcpStatus != MCP23017::Status::Ok) {
+			log_e(
+				"Ошибка MCP: выключение пина RST дисплея: %u",
+				static_cast<unsigned int>(_mcpStatus)
+			);
+			while (true) delay(1000);
+		}
+		_mcpStatus = mcp.pinMode(config.tftResetPin, MCP23017::Mode::Output);
+		if (_mcpStatus != MCP23017::Status::Ok) {
+			log_e(
+				"Ошибка MCP: переключение пина RST дисплея на Output: %u",
+				static_cast<unsigned int>(_mcpStatus)
+			);
+			while (true) delay(1000);
+		}
+		delay(100);
+		_mcpStatus = mcp.pinDigitalWrite(config.tftResetPin, MCP23017::Output::High);
+		if (_mcpStatus != MCP23017::Status::Ok) {
+			log_e(
+				"Ошибка MCP: включение пина RST дисплея: %u",
+				static_cast<unsigned int>(_mcpStatus)
+			);
+			while (true) delay(1000);
+		}
+		delay(200);
+		log_d("Сброс TFT выполнен.");
+	}
+
 };
 
-// Подключение пина - устройство к которому он подключен (ESP или MCP) и номер пина на устройстве
-struct PinControlPin {
-    PinControlDevice device;
-    uint8_t pin;
-};
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// ФУНКЦИИ //
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-// Инициализация MCP расширителя пинов, при ошибке зависнет в цикле, расчитано на перезапуск вручную или по watchdog
-void pinControlMcpInit() {
-
-	// I2C для MPC
-	if (!Wire.begin(MCP_PIN_I2C_SDA, MCP_PIN_I2C_SCL, 100000)) {	// 100 000 скорость
-		log_e("Ошибка инициализации шины I2C для расширителя пинов MCP.");
-		while (true) delay(1000);
-	}
-	log_d("Инициализация I2C OK.");
-
-	// MCP расширитель пинов
-	MCP23017::Status _mcpStatus = mcp.init();
-	if (_mcpStatus != MCP23017::Status::Ok) {
-		log_e(
-			"Ошибка инициализации расширителя пинов MCP: %u",
-			static_cast<unsigned int>(_mcpStatus)
-		);
-		while (true) delay(1000);
-	}
-	log_d("Инициализация MCP OK.");
-
-}
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-// Сброс TFT ногой RST подключенной к MCP, при ошибке зависнет в цикле, расчитано на перезапуск вручную или по watchdog
-void pinControlTftReset() {
-	MCP23017::Status _mcpStatus = mcp.pinDigitalWrite(TFT_PIN_MCP_RST, MCP23017::Output::Low);
-    if (_mcpStatus != MCP23017::Status::Ok) {
-		log_e(
-			"Ошибка MCP: выключение пина RST дисплея: %u",
-			static_cast<unsigned int>(_mcpStatus)
-		);
-		while (true) delay(1000);
-	}
-    _mcpStatus = mcp.pinMode(TFT_PIN_MCP_RST, MCP23017::Mode::Output);
-	if (_mcpStatus != MCP23017::Status::Ok) {
-		log_e(
-			"Ошибка MCP: переключение пина RST дисплея на Output: %u",
-			static_cast<unsigned int>(_mcpStatus)
-		);
-		while (true) delay(1000);
-	}
-    delay(100);
-    _mcpStatus = mcp.pinDigitalWrite(TFT_PIN_MCP_RST, MCP23017::Output::High);
-	if (_mcpStatus != MCP23017::Status::Ok) {
-		log_e(
-			"Ошибка MCP: включение пина RST дисплея: %u",
-			static_cast<unsigned int>(_mcpStatus)
-		);
-		while (true) delay(1000);
-	}
-    delay(200);
-	log_d("Сброс TFT выполнен.");
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 #endif    // EngModelPinControl_h

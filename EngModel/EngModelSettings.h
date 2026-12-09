@@ -23,7 +23,8 @@ constexpr uint8_t 		F_SIZE 						= 23;					// Количество контак�
 
 // MCP -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-constexpr auto MCP_ADDR = MCP23017::I2CAddress::A0_0_A1_0_A2_0;				// Адрес MCP (задается пинами A0-A3)
+constexpr auto MCP_ADDR = MCP23017::I2CAddress::A0_0_A1_0_A2_0;				// Адрес MCP (задается пинами A0-A2)
+constexpr uint32_t 		MCP_I2C_FREQ 				= 100000;				// Скорость шины I2C для работы с MCP
 
 // TFT дисплей -----------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -54,37 +55,37 @@ constexpr uint16_t 		TFT_COLOR_TEXT_ERROR 		= 0;					// Цвет текста э
 #define					MCP_PIN_I2C_SCL				8						// Пин MCP I2C SCL
 
 // Пины игрового поля
-constexpr std::array<PinControlPin, F_SIZE + 1> F_PINS = {{
-    {PinControlDevice::NONE, 0},		// NONE
+constexpr std::array<PinControl::Pin, F_SIZE + 1> F_PINS = {{
+    {PinControl::Device::NONE, 0},		// NONE
 
     // ESP
-    {PinControlDevice::ESP, 0},		// F01
-    {PinControlDevice::ESP, 1},		// F02
-    {PinControlDevice::ESP, 3},		// F03
-    {PinControlDevice::ESP, 4},		// F04
-    {PinControlDevice::ESP, 5},		// F05
-    {PinControlDevice::ESP, 6},		// F06
-    {PinControlDevice::ESP, 7},		// F07
-    {PinControlDevice::ESP, 10},	// F08
-    {PinControlDevice::ESP, 20},	// F09
+    {PinControl::Device::ESP, 0},		// F01
+    {PinControl::Device::ESP, 1},		// F02
+    {PinControl::Device::ESP, 3},		// F03
+    {PinControl::Device::ESP, 4},		// F04
+    {PinControl::Device::ESP, 5},		// F05
+    {PinControl::Device::ESP, 6},		// F06
+    {PinControl::Device::ESP, 7},		// F07
+    {PinControl::Device::ESP, 10},		// F08
+    {PinControl::Device::ESP, 20},		// F09
 
     // MCP — порт A
-    {PinControlDevice::MCP, 0},		// F10 — GPA0
-    {PinControlDevice::MCP, 1},		// F11 — GPA1
-    {PinControlDevice::MCP, 2},		// F12 — GPA2
-    {PinControlDevice::MCP, 3},		// F13 — GPA3
-    {PinControlDevice::MCP, 4},		// F14 — GPA4
-    {PinControlDevice::MCP, 5},		// F15 — GPA5
-    {PinControlDevice::MCP, 6},		// F16 — GPA6
+    {PinControl::Device::MCP, 0},		// F10 — GPA0
+    {PinControl::Device::MCP, 1},		// F11 — GPA1
+    {PinControl::Device::MCP, 2},		// F12 — GPA2
+    {PinControl::Device::MCP, 3},		// F13 — GPA3
+    {PinControl::Device::MCP, 4},		// F14 — GPA4
+    {PinControl::Device::MCP, 5},		// F15 — GPA5
+    {PinControl::Device::MCP, 6},		// F16 — GPA6
 
     // MCP — порт B
-    {PinControlDevice::MCP, 8},		// F17 — GPB0
-    {PinControlDevice::MCP, 9},		// F18 — GPB1
-    {PinControlDevice::MCP, 10},	// F19 — GPB2
-    {PinControlDevice::MCP, 11},	// F20 — GPB3
-    {PinControlDevice::MCP, 12},	// F21 — GPB4
-    {PinControlDevice::MCP, 13},	// F22 — GPB5
-    {PinControlDevice::MCP, 14}		// F23 — GPB6
+    {PinControl::Device::MCP, 8},		// F17 — GPB0
+    {PinControl::Device::MCP, 9},		// F18 — GPB1
+    {PinControl::Device::MCP, 10},		// F19 — GPB2
+    {PinControl::Device::MCP, 11},		// F20 — GPB3
+    {PinControl::Device::MCP, 12},		// F21 — GPB4
+    {PinControl::Device::MCP, 13},		// F22 — GPB5
+    {PinControl::Device::MCP, 14}		// F23 — GPB6
 }};
 
 // Игровое поле ----------------------------------------------------------------------------------------------------------------------------------------------------

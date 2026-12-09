@@ -288,8 +288,8 @@ String tftFormatNumber(int32_t balance, const String& unit = "") {
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-// Инициализация дисплея, ссылка на mcp для управления сбросом который подключен к mcp
-void tftInit(MCP& mcp) {
+// Инициализация дисплея, ссылка на объект PinControl для управления ногой Reset дисплея в ручном режиме т.к. она подключена к MCP
+void tftInit(PinControl &pinControl) {
 	// Инициализация SPI - MISO не используется т.к. дисплей ничего не отправляет, CS (SS) всегда подключен к GND т.к. одно устройство на шине
 	if (!SPI.begin(TFT_PIN_SPI_SCK, -1, TFT_PIN_SPI_MOSI, -1)) {
 		log_e("Ошибка инициализации SPI.");
@@ -302,7 +302,7 @@ void tftInit(MCP& mcp) {
 	tftColorText = TFT_COLOR_TEXT_IDLE;
 
 	// Аппаратный сброс дисплея через MCP
-	pinControlTftReset();
+	pinControl.tftReset();
 
 	tft.initR(INITR_BLACKTAB);							// Инициализация
 	tft.setRotation(TFT_ROTATION);						// Положение дисплея
