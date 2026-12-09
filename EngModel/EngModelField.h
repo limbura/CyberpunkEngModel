@@ -244,6 +244,17 @@ FScanResult fScan(PinControl& pinControl, FCombination& combination) {
 // Поиск комбинаций, вызывать каждый цикл, возвращает true когда данные сканирования изменились, обновляет переменные с текущими подтвержденными данными сканирования
 bool fProcessing(PinControl& pinControl) {
 
+	// Дополнительная блокировка дальнейших сканирований при критических ошибках, которые могут привести к КЗ если продолжить сканирование после них без успешной переинициализации пинов поля
+	static bool safetyBlock = false;
+
+	if (safetyBlock) {
+		// Активна блокировка сканирования
+		log_e("Попытка продолжать сканирование после критической ошибки заблокирована! Необходимо успешно переинициализировать пины поля!");
+		fConfirmedScanResult = FScanResult::NOT_SCANNED;
+		fConfirmedCombination = FCombination{};
+		return false;
+	}
+
 	// Данные текущего сканирования
 	FCombination _combination = {};
 	FScanResult _scanResult = fScan(pinControl, _combination);
@@ -263,6 +274,7 @@ bool fProcessing(PinControl& pinControl) {
 			// Критические ошибки - подтверждаются сразу при появлении
 			fConfirmedScanResult = _scanResult;
 			fConfirmedCombination = FCombination{};
+			safetyBlock = true;
 			break;
 		case FScanResult::OK:
 		case FScanResult::TOO_MANY_CONTACTS:
