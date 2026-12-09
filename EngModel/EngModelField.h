@@ -16,6 +16,7 @@
 #include "EngModelFieldTypes.h"
 #include "EngModelSettings.h"
 #include "EngModelPinControl.h"
+#include "TonTimer.h"
 
 static_assert(F_SIZE < 31, "Для игрового поля на более 30 контактов не подойдет тип uint32_t для хранения состояния пинов. Поправь все переменные в коде.");
 
@@ -23,8 +24,8 @@ static_assert(F_SIZE < 31, "Для игрового поля на более 30 
 // ОБЪЯВЛЕНИЯ //
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-FCombination fActiveComb = {};					// Текущая комбинация игрового поля
-FCombination fConfirmedComb = {};				// Стабильная в течении установленного времени комбинация игрового поля
+FScanResult fConfirmedScanResult = FScanResult::UNSTABLE;	// Подтвержденный текущий результат сканирования поля
+FCombination fConfirmedCombination = {};					// Подтвержденная текущая комбинация на игровом поле
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // ФУНКЦИИ //
@@ -140,6 +141,164 @@ bool fCheckIdleState(PinControl& pinControl) {
 	return true;
 
 }
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Выполняет сканирование игрового поля
+// При результате OK записывает обнаруженную комбинацию в combination
+FScanResult fScan(PinControl& pinControl, FCombination& combination) {
+
+    combination.fill(FContact::NONE);
+
+	// Маска всех используемых контактов игрового поля
+    constexpr uint32_t MASK = (1UL << (F_SIZE + 1)) - 2;
+
+    // Проверить исходное состояние всех контактов
+    if (!fCheckIdleState(pinControl)) {
+		// Недопустимое состояние контактов
+        return FScanResult::IDLE_ERROR;
+    }
+
+    // Массив всех контактов, значение каждого элемента - состояние всех контактов когда контакт с этим индексом был активирован (значение бита = 1 - соединен с активированным)
+    std::array<uint32_t, F_SIZE + 1> _groups = {};
+
+    // Последовательно активировать каждый контакт поля (перевести в OUTPUT LOW) и считать результаты
+    for (uint8_t i = 1; i <= F_SIZE; i++) {
+
+        // Активировать контакт
+        // В выходной защёлке уже записан LOW при fInit()
+        if (!pinControl.pinMode(F_PINS[i], OUTPUT)) {
+            log_e("Ошибка активации контакта F%02u", i);
+            return FScanResult::IO_ERROR;
+        }
+
+        // Дождаться завершения переходных процессов
+        delayMicroseconds(F_SCAN_SETTLE_US);
+
+        // Прочитать состояние всех контактов
+        uint32_t _states = 0;
+        bool _readOk = fReadAll(pinControl, _states);
+
+        // Освободить активный контакт
+        if (!pinControl.pinMode(F_PINS[i], INPUT_PULLUP)) {
+            log_e("Ошибка освобождения контакта F%02u", i);
+            return FScanResult::IO_ERROR;
+        }
+
+        // Дождаться восстановления HIGH на освобождённых контактах
+        delayMicroseconds(F_SCAN_SETTLE_US);
+
+        // Проверить результат чтения
+        if (!_readOk) {
+            return FScanResult::IO_ERROR;
+        }
+
+        // Проверить в прочитанном состоянии контакт который был активен - он должен быть LOW
+        if (bitRead(_states, i)) {
+            log_e("Активированный контакт F%02u имеет HIGH в то время как должен иметь LOW.", i);
+            return FScanResult::IO_ERROR;
+        }
+
+        // Сохранить маску всех используемых контактов с уровнем LOW
+        _groups[i] = (~_states) & MASK;
+    }
+
+    // Проверить согласованность считанных групп
+    for (uint8_t i = 1; i <= F_SIZE; i++) {
+        for (uint8_t j = 1; j <= F_SIZE; j++) {
+            if (bitRead(_groups[i], j)) {
+                // Соединенные друг с другом контакты должны принадлежать одной и той же группе
+                if (_groups[i] != _groups[j]) {
+                    return FScanResult::UNSTABLE;
+					log_v("Несогласованное состояние контактов при сканировании.");
+                }
+            }
+        }
+    }
+
+    // Сформировать комбинацию
+    FCombination _combination = {};
+    for (uint8_t i = 1; i <= F_SIZE; i++) {
+        uint8_t _connectedCount = 0;
+        for (uint8_t j = 1; j <= F_SIZE; j++) {
+            // Не учитывать сам активированный контакт
+            if (i == j) continue;
+            if (bitRead(_groups[i], j)) {
+                _connectedCount++;
+                if (_connectedCount > 1) {
+					// Обнаружено соединение более двух контактов
+                    return FScanResult::TOO_MANY_CONTACTS;
+					log_w("Соединение более трех контактов: не подтверждено таймером.");
+                }
+                _combination[i] = static_cast<FContact>(j);
+            }
+        }
+    }
+
+    // Сохранить результат только при успешном сканировании
+    combination = _combination;
+
+    return FScanResult::OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// Поиск комбинаций, вызывать каждый цикл, возвращает true когда данные сканирования изменились, обновляет переменные с текущими подтвержденными данными сканирования
+bool fProcessing(PinControl& pinControl) {
+
+	// Данные текущего сканирования
+	FCombination _combination = {};
+	FScanResult _scanResult = fScan(pinControl, _combination);
+
+	// Данные прошлого сканирования
+	static FCombination prevCombination = _combination;
+	static FScanResult prevScanResult = _scanResult;
+	
+	// Проверить результат сканирования
+	switch (_scanResult) {
+		case FScanResult::IDLE_ERROR:
+		case FScanResult::IO_ERROR:
+			// Критические ошибки - подтверждаются сразу при появлении
+			fConfirmedScanResult = _scanResult;
+			fConfirmedCombination = FCombination{};
+			break;
+		case FScanResult::OK:
+		case FScanResult::UNSTABLE:
+		case FScanResult::TOO_MANY_CONTACTS:
+			// Состояния, требующие подтверждения по таймеру
+			static TonTimer resultTimer;
+			resultTimer.Parameters(
+				(_scanResult == prevScanResult && _combination == prevCombination),
+				static_cast<float>(F_SCAN_CONFIRM_MS),
+				TimeFormat::Miliseconds
+			);
+			if (resultTimer.Q()) {
+				// Результаты сканирования подтверждены таймером
+				fConfirmedScanResult = _scanResult;
+				fConfirmedCombination = _combination;
+			}
+			break;
+		default:
+			log_e("Недопустимый FScanResult: %u", static_cast<uint8_t>(_scanResult));
+			fConfirmedScanResult = FScanResult::IO_ERROR;
+			fConfirmedCombination = FCombination{};
+			break;
+	}
+
+	// Обнаружение изменения данных сканирования
+	bool _newFlag = false;
+	static bool initialized = false;
+	if (fConfirmedScanResult != prevScanResult || fConfirmedCombination != prevCombination || !initialized) {
+		_newFlag = true;
+		initialized = true;
+	}
+
+	// Обновление прошлых данных сканирования для следующего вызова
+	prevCombination = _combination;
+	prevScanResult = _scanResult;
+
+	return _newFlag;
+
+}
+
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 #endif    // EngModelField_h

@@ -84,6 +84,10 @@ public:
 			case Device::MCP: {
 				using namespace MCP23017;
 				Status _status;
+				if ((pin.pin == 7 || pin.pin == 15) && mode != OUTPUT) {
+					log_e("GPIO MCP %u поддерживает только режим OUTPUT.", pin.pin);
+					return false;
+				}
 				switch (mode) {
 					case INPUT:
 					case INPUT_PULLUP:
