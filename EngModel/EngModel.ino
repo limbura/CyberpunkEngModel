@@ -44,11 +44,15 @@ void setup() {
 		.idle_core_mask = 1 << 0,			// Перезагрузка если ядро 0 долго не было в IDLE (так сделано по умолчанию)
 		.trigger_panic = true				// При срабатывании выполнить panic handle
 	};
-	esp_err_t _wdtResult = esp_task_wdt_reconfigure(&wdtConfig);	// Переконфигурировать wdt
-	if (_wdtResult != ESP_OK) {
-    	log_e("Ошибка настройки WDT: %s", esp_err_to_name(_wdtResult));
+	esp_err_t _wdtStatus = esp_task_wdt_reconfigure(&wdtConfig);	// Переконфигурировать wdt
+	if (_wdtStatus != ESP_OK) {
+    	log_e("Ошибка настройки WDT: %s", esp_err_to_name(_wdtStatus));
 	}
 	enableLoopWDT();	// Добавить к контролю setup и loop (в задаче taskLoop), также включает автоматический сброс вотчдог каждый цикл
+	_wdtStatus = esp_task_wdt_status(nullptr);
+	if (_wdtStatus != ESP_OK) {
+		log_e("Задача loop не контролируется WDT: %s", esp_err_to_name(_wdtStatus));
+	}
 
 	// Приветствие пользователю в Serial
 	#pragma region Hello
@@ -129,7 +133,7 @@ void loop() {
 			}
 			else {
 				// Есть допустимое соединение
-				log_i("Успешно обнаружено новая комбинация:");
+				log_i("Успешно обнаружена новая комбинация:");
 				fLogCombination(fConfirmedCombination);
 				// TODO проверить по базе рецептов и при совпадении / не совпадении открывать соответствующие экраны
 			}

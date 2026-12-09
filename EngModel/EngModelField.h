@@ -163,7 +163,7 @@ bool fCheckIdleState(PinControl& pinControl) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Выполняет сканирование игрового поля
+// Выполняет сканирование игрового поля, для внутреннего использования, не вызывать извне!
 // При результате OK записывает обнаруженную комбинацию в combination
 FScanResult fScan(PinControl& pinControl, FCombination& combination) {
 
@@ -191,6 +191,9 @@ FScanResult fScan(PinControl& pinControl, FCombination& combination) {
 			// Попытка немедленно освободить такой контакт в целях безопасности
 			if (!pinControl.pinMode(F_PINS[i], INPUT_PULLUP)) {
 				log_e("Не удалось экстренно освободить контакт F%02u", i);
+			}
+			else {
+				log_w("Контакт F%02u экстренно освобожден.", i);
 			}
 			return FScanResult::IO_ERROR;
         }
