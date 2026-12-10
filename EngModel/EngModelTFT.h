@@ -38,7 +38,7 @@ namespace TftScreen {
 	struct CombEmpty {};								// Пустая комбинация
 	struct CombMismatch {};								// Комбинация отсутствует в базе рецептов
 	struct CombMatch {									// Комбинация совпала с одним из рецептов
-		String nameLine1 = "_NO_NAME_";					// Выводимое имя рецепта, первая (или единственная) строка. Строки всегда должны заполняться в порядке необходимости от 1 до 3
+		String nameLine1 = "";							// Выводимое имя рецепта, первая (или единственная) строка. Строки всегда должны заполняться в порядке необходимости от 1 до 3
 		String nameLine2 = "";							// Выводимое имя рецепта, вторая строка (если не используется оставить пустой)
 		String nameLine3 = "";							// Выводимое имя рецепта, третья строка (если не используется оставить пустой), если 2я строка пустая - будет проигнорировано
 	};
@@ -306,7 +306,7 @@ void tftInit(PinControl &pinControl) {
 	//tft.setTextSize(1);								// Масштаб шрифта (допустимые значения 1, 2, 3)
 	// tft.setTextColor(ST77XX_WHITE, ST77XX_BLUE); 	// Второй аргумент красит фон непосредственно в районе самого текста
 	tft.setTextWrap(false);								// Отключить перенос не влезающего текста на новую строку. Важно: если true getTextBounds будет тоже выдавать ширину с учетом переноса! 
-	tftClearScreen();
+	tftClearScreen(TFT_COLOR_BACK_EMPTY, TFT_COLOR_TEXT_EMPTY);
 	tftPrint("TFT INIT OK");
 	log_d("Инициализация TFT завершена.");
 }
@@ -414,7 +414,7 @@ void tftSetScreen(const TftScreen::CombMatch& screen) {
 		);
 	}
 	else {
-		// Название из двух строк
+		// Название из трех строк
 		log_i("Открыт экран CombMatch, название из трех строк.");
 		tftPrintLines(TftPrintLinesOptions{},
 			"СИНТЕЗ ОК:",
@@ -493,7 +493,7 @@ void tftSetScreen(const TftScreen::ErrUnstable& screen) {
 // Переход на экран, принимает тип экрана и необходимые аргументы для наличии
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
 void tftSetScreen(const TftScreen::ErrTooManyContacts& screen) {
-	tftActualScreen = TftActualScreen::ERR_TOO_MANY_CONTACTS
+	tftActualScreen = TftActualScreen::ERR_TOO_MANY_CONTACTS;
 	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
 	log_e("Открыт экран ErrTooManyContacts.");
 	tftPrintLines(TftPrintLinesOptions{},
@@ -509,7 +509,7 @@ void tftSetScreen(const TftScreen::ErrTooManyContacts& screen) {
 // Переход на экран, принимает тип экрана и необходимые аргументы для наличии
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
 void tftSetScreen(const TftScreen::ErrIdleError& screen) {
-	tftActualScreen = TftActualScreen::ERR_IDLE_ERROR
+	tftActualScreen = TftActualScreen::ERR_IDLE_ERROR;
 	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
 	log_e("Открыт экран ErrIdleError.");
 	tftPrintLines(TftPrintLinesOptions{},
@@ -534,6 +534,22 @@ void tftSetScreen(const TftScreen::ErrIOError& screen) {
 		"ПЕРИФЕРИИ",
 		"СООБЩИ",
 		"МАСТЕРУ"
+	);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
+// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
+void tftSetScreen(const TftScreen::FieldTest& screen) {
+	tftActualScreen = TftActualScreen::ERR_IO_ERROR;
+	tftClearScreen(TFT_COLOR_BACK_MATCH, TFT_COLOR_TEXT_MATCH);
+	log_w("Открыт экран FieldTest - успешно пройден тест: %u.", screen.testNumber);
+	tftPrintLines(TftPrintLinesOptions{},
+		"ТЕСТ:",
+		screen.testNumber,
+		" ",
+		"УСПЕШНО"
 	);
 }
 
