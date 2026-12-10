@@ -36,12 +36,14 @@ constexpr uint32_t 		MCP_I2C_FREQ 				= 100000;				// Скорость шины 
 constexpr uint8_t 		TFT_ROTATION 				= 1;					// Положение дисплея, допустимые значения 0,1,2,3
 
 // Цвета (в формате RGB 565)
-constexpr uint16_t 		TFT_COLOR_BACK_IDLE 		= 0;					// Цвет фона экрана ожидания
-constexpr uint16_t 		TFT_COLOR_TEXT_IDLE 		= 65535;				// Цвет текста экрана ожидания
-constexpr uint16_t 		TFT_COLOR_BACK_SUCCESS 		= 2016;					// Цвет фона экрана успеха
-constexpr uint16_t 		TFT_COLOR_TEXT_SUCCESS 		= 0;					// Цвет текста экрана успеха
-constexpr uint16_t 		TFT_COLOR_BACK_ERROR 		= 63488;				// Цвет фона экрана ошибки
-constexpr uint16_t 		TFT_COLOR_TEXT_ERROR 		= 0;					// Цвет текста экрана ошибки
+constexpr uint16_t 		TFT_COLOR_BACK_EMPTY 		= 0x0000;				// Цвет фона экрана пустой комбинации
+constexpr uint16_t 		TFT_COLOR_TEXT_EMPTY 		= 0x07FF;				// Цвет текста экрана пустой комбинации
+constexpr uint16_t 		TFT_COLOR_BACK_MATCH 		= 0x06CC;				// Цвет фона экрана успеха
+constexpr uint16_t 		TFT_COLOR_TEXT_MATCH 		= 0x0000;				// Цвет текста экрана успеха
+constexpr uint16_t 		TFT_COLOR_BACK_MISMATCH 	= 0xFD40;				// Цвет фона экрана неудачи
+constexpr uint16_t 		TFT_COLOR_TEXT_MISMATCH 	= 0x0000;				// Цвет текста экрана неудачи
+constexpr uint16_t 		TFT_COLOR_BACK_ERROR 		= 0xA800;				// Цвет фона экрана ошибки
+constexpr uint16_t 		TFT_COLOR_TEXT_ERROR 		= 0xFFFF;				// Цвет текста экрана ошибки
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // ПИНЫ ПОДКЛЮЧЕНИЯ ОБОРУДОВАНИЯ //

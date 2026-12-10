@@ -21,73 +21,54 @@
 
 #pragma region vars
 
-Adafruit_ST7735 	tft(&SPI, -1, TFT_PIN_DC, -1);													// TFT дисплей, пин CS подключен к GND, RST подключен к MCP и управляется вручную
-uint16_t 			tftColorBack 									= 0;							// Цвет фона дисплея в формате RGB565
-uint16_t 			tftColorText 									= 0;							// Цвет текста дисплея в формате RGB565
-uint16_t 			tftFontHeight 									= 0;							// Типографская высота текущего шрифта
-int16_t 			tftFontBase 									= 0;							// Смещение по вертикали верхней точки текста относительно baseline у текущего шрифта (base)
+Adafruit_ST7735 	tft(&SPI, -1, TFT_PIN_DC, -1);										// TFT дисплей, пин CS подключен к GND, RST подключен к MCP и управляется вручную
+uint16_t 			tftFontHeight 						= 0;							// Типографская высота текущего шрифта
+int16_t 			tftFontBase 						= 0;							// Смещение по вертикали верхней точки текста относительно baseline у текущего шрифта (base)
 
 // Параметры используемых шрифтов
 namespace TftFontsParameters {
-	const uint16_t 	MARSKE_20_HEIGHT 								= 20;							// Высота текста
-	const int16_t 	MARSKE_20_BASE 									= -16;							// Смещение верхней точки относительно baseline (в норме отрицательное число)
-	const uint16_t 	MARSKE_50_HEIGHT 								= 50;							// Высота текста
-	const int16_t 	MARSKE_50_BASE 									= -40;							// Смещение верхней точки относительно baseline (в норме отрицательное число)
+	const uint16_t 	MARSKE_20_HEIGHT 					= 20;							// Высота текста
+	const int16_t 	MARSKE_20_BASE 						= -16;							// Смещение верхней точки относительно baseline (в норме отрицательное число)
+	const uint16_t 	MARSKE_50_HEIGHT 					= 50;							// Высота текста
+	const int16_t 	MARSKE_50_BASE 						= -40;							// Смещение верхней точки относительно baseline (в норме отрицательное число)
 }
 
 // Экраны меню и требуемые им данные
 namespace TftScreen {
-	struct ConnectingNetwork {};						// Подключение к WiFi / Ethernet (только при запуске)
-	struct ConnectingMySQL {};							// Подключение к БД (только при запуске)
-	struct Main {};										// Главный экран с временем
-	struct ReadOk {};									// Карты прочитана, выбор дальнейшего действия
-	struct ErrReadCard {};								// Ошибка чтения карты
-	struct ErrUserNotFound {};							// Ошибка при обращении к БД "пользователь не найден"
-	struct Balance {									// Отображение имени и баланса
-		String name = "< INIT >";						// Имя пользователя для отображения
-		int32_t balance = -1;							// Баланс пользователя для отображения
+	struct CombEmpty {};								// Пустая комбинация
+	struct CombMismatch {};								// Комбинация отсутствует в базе рецептов
+	struct CombMatch {									// Комбинация совпала с одним из рецептов
+		String nameLine1 = "_NO_NAME_";					// Выводимое имя рецепта, первая (или единственная) строка. Строки всегда должны заполняться в порядке необходимости от 1 до 3
+		String nameLine2 = "";							// Выводимое имя рецепта, вторая строка (если не используется оставить пустой)
+		String nameLine3 = "";							// Выводимое имя рецепта, третья строка (если не используется оставить пустой), если 2я строка пустая - будет проигнорировано
 	};
-	struct TransAmount {};								// Перевод - ввод суммы
-	struct ErrTransAmountIncorrect {};					// Перевод - введенная сумма перевода недопустима
-	struct TransReceiverCard {};						// Перевод - ожидание карты получателя
-	struct TransSuccess {};								// Перевод - выполнен
-	struct ErrOperation {								// Ошибка запроса к БД
-		String errCode = "";							// Конкретный код ошибки
-	};
-	struct ErrLink {};									// Ошибка связи с сетью / БД
-	struct StartupOk {};								// Запуск устройства успешно завершен
+	struct StartupOk {};								// Запуск устройства успешен
 	struct Test {};										// Для тестирования
-	struct ErrTransZero {};								// Ошибка при переводе "недостаточно средств"
-	struct ErrTransOverflow {};							// Ошибка при переводе "переполнение получателя"
-	struct ErrReadCardIdEmpty {};						// Ошибка чтения карты - у карты cardId = 0
-	struct ErrTransResultUnknown {};					// Ошибка при переводе, неизвестно выполнился ли перевод или нет
+	struct ErrUnstable {};								// Несогласованное состояние поля сохраняется слишком долго - неисправность устройства, попадание воды, ошибка монтажа
+	struct ErrTooManyContacts {};						// Обнаружено соединение трех или более контактов вместе - КЗ, попадание воды, ошибка монтажа
+	struct ErrIdleError {};								// Неправильное состояние пинов поля не во время сканирования - неисправность устройства, ошибка монтажа
+	struct ErrIOError {};								// Ошибка работы с пинами GPIO
+	struct FieldTest {									// Экран тестирования правильности сборки устройства
+		uint8_t testNumber = 0;							// Номер теста
+	};
 }
 
 // Экраны меню для переменной tftActualScreen
 enum class TftActualScreen: uint8_t {
-    CONNECTING_NETWORK,	
-	CONNECTING_MYSQL,										
-    MAIN,												
-    READ_OK,											
-    ERR_READ_CARD,										
-    ERR_USER_NOT_FOUND,									
-    BALANCE,											
-    TRANS_AMOUNT,										
-    ERR_TRANS_AMOUNT_INCORRECT,							
-	TRANS_RECEIVER_CARD,								
-	TRANS_SUCCESS,										
-	ERR_OPERATION,										
-	ERR_LINK,
-	STARTUP_OK,
-	TEST,
-	ERR_TRANS_ZERO,
-	ERR_TRANS_OVERFLOW,
-	ERR_READ_CARD_ID_EMPTY,
-	ERR_TRANS_RESULT_UNKNOWN
+    COMB_EMPTY,	
+	COMB_MISMATCH,
+	COMB_MATCH,										
+    STARTUP_OK,											
+    TEST,										
+    ERR_UNSTABLE,									
+    ERR_TOO_MANY_CONTACTS,											
+    ERR_IDLE_ERROR,										
+    ERR_IO_ERROR,
+	FIELD_TEST
 };
 
 TftActualScreen tftActualScreen 
-	= TftActualScreen::CONNECTING_NETWORK;				// Открытый сейчас экран
+	= TftActualScreen::COMB_EMPTY;						// Открытый сейчас экран
 
 // Параметры вызова функции tftPrintLines
 struct TftPrintLinesOptions {
@@ -105,7 +86,7 @@ struct TftPrintLinesOptions {
 #pragma region techFoo
 
 // Очищает экран и заливает его выбранным цветом (по умолчанию цвет стороны восток/запад)
-void tftClearScreen(uint16_t colorBack = tftColorBack, uint16_t colorText = tftColorText) {
+void tftClearScreen(uint16_t colorBack, uint16_t colorText) {
 	tft.setTextColor(colorText);
 	tft.fillScreen(colorBack);
 }
@@ -128,7 +109,7 @@ void tftSetFont(const GFXfont *font) {
 	}
 	else {
 		// Другой шрифт TODO
-		;
+		log_e("Задан неподдерживаемый шрифт.");
 	}
 }
 
@@ -299,10 +280,6 @@ void tftInit(PinControl &pinControl) {
 	}
 	log_d("Инициализация SPI OK.");
 
-	// Цвета фона и текста по умолчанию
-	tftColorBack = TFT_COLOR_BACK_IDLE;
-	tftColorText = TFT_COLOR_TEXT_IDLE;
-
 	// Аппаратный сброс дисплея
 	if (!pinControl.digitalWrite(TFT_PIN_RST, false)) {
 		// Ошибка установки сброса в 0
@@ -351,12 +328,15 @@ void tftProcessing() {
 
 // Переход на экран, принимает тип экрана и необходимые аргументы для наличии
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ConnectingNetwork& screen) {
-	tftActualScreen = TftActualScreen::CONNECTING_NETWORK;
-	tftClearScreen();
+void tftSetScreen(const TftScreen::CombEmpty& screen) {
+	tftActualScreen = TftActualScreen::COMB_EMPTY;
+	tftClearScreen(TFT_COLOR_BACK_EMPTY, TFT_COLOR_TEXT_EMPTY);
+	log_i("Открыт экран CombEmpty");
 	tftPrintLines(TftPrintLinesOptions{},
-		"ПОДКЛЮЧЕНИЕ",
-		"К СЕТИ..."
+		"МОДУЛЬ",
+		"СБОРКИ:",
+		"ОЖИДАНИЕ",
+		"СХЕМЫ"
 	);
 }
 
@@ -364,12 +344,15 @@ void tftSetScreen(const TftScreen::ConnectingNetwork& screen) {
 
 // Переход на экран, принимает тип экрана и необходимые аргументы для наличии
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ConnectingMySQL& screen) {
-	tftActualScreen = TftActualScreen::CONNECTING_MYSQL;
-	tftClearScreen();
+void tftSetScreen(const TftScreen::CombMismatch& screen) {
+	tftActualScreen = TftActualScreen::COMB_MISMATCH;
+	tftClearScreen(TFT_COLOR_BACK_MISMATCH, TFT_COLOR_TEXT_MISMATCH);
+	log_i("Открыт экран CombMismatch");
 	tftPrintLines(TftPrintLinesOptions{},
-		"ПОДКЛЮЧЕНИЕ",
-		"К БД..."
+		"АНАЛИЗ",
+		"СХЕМЫ:",
+		"СИНТЕЗ",
+		"НЕВОЗМОЖЕН"
 	);
 }
 
@@ -377,254 +360,69 @@ void tftSetScreen(const TftScreen::ConnectingMySQL& screen) {
 
 // Переход на экран, принимает тип экрана и необходимые аргументы для наличии
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::Main& screen) {
-	tftActualScreen = TftActualScreen::MAIN;
-	tftClearScreen();
-	// Отображением времени на дисплее вместе с мигающим двоеточием занимается tftProcessing()
-	tftPrintLines(TftPrintLinesOptions{70,tft.height(),3},
-		"ПРИЛОЖИТЕ",
-		"КАРТУ"
-	);
-}
+void tftSetScreen(const TftScreen::CombMatch& screen) {
 
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+	tftActualScreen = TftActualScreen::COMB_MATCH;
+	tftClearScreen(TFT_COLOR_BACK_MATCH, TFT_COLOR_TEXT_MATCH);
 
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ReadOk& screen) {
-	tftActualScreen = TftActualScreen::READ_OK;
-	tftClearScreen();
-	tftPrintLines(TftPrintLinesOptions{},
-		"КАРТА",
-		"ПРОЧИТАНА",
-		"*        БАЛАНС",
-		"#  ПЕРЕВЕСТИ"
-	);
-}
+	const String _MESSAGE_LINE_1 = "СИНТЕЗ";
+	const String _MESSAGE_LINE_2 = "ЗАВЕРШЕН:";
+	String _nameLine1 = screen.nameLine1;
+	String _nameLine2 = screen.nameLine2;
+	String _nameLine3 = screen.nameLine3;
 
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+	// Удаление лишних пробелов / табуляций / переноса строк
+	_nameLine1.trim();
+	_nameLine2.trim();
+	_nameLine3.trim();
 
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrReadCard& screen) {
-	tftActualScreen = TftActualScreen::ERR_READ_CARD;
-	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
-	tftPrintLines(TftPrintLinesOptions{},
-		"ОШИБКА",
-		"ЧТЕНИЯ",
-		"КАРТЫ"
-	);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrUserNotFound& screen) {
-	tftActualScreen = TftActualScreen::ERR_USER_NOT_FOUND;
-	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
-	tftPrintLines(TftPrintLinesOptions{},
-		"ОШИБКА",
-		"ПОЛЬЗО-",
-		"ВАТЕЛЬ",
-		"НЕ НАЙДЕН"
-	);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::Balance& screen) {
-	tftActualScreen = TftActualScreen::BALANCE;
-	tftClearScreen();
-
-	// Разбить имя по пробелам на 3 строки
-	String _name[3] = {"","",""};									// Массив из трех строчек слов имени
-	int16_t _space1 = screen.name.indexOf(' ');						// Найти индекс первого пробела
-	if (_space1 == -1) {
-		// Нет пробелов - одно слово
-		_name[0] = screen.name;
-	}
-	else {
-		// Более одного слова
-		_name[0] = screen.name.substring(0, _space1);				// Сохранить первое слово до пробела не включая пробел
-		int16_t _space2 = screen.name.indexOf(' ', _space1 + 1);	// Найти индекс второго пробела
-		if (_space2 == -1) {
-			// Нет второго пробела - два слова
-			_name[1] = screen.name.substring(_space1 + 1);			// Сохранить второе слово от первого символа после первого пробела и до конца строки
-		}
-		else {
-			// Есть второй пробел - три или более слов
-			_name[1] = screen.name.substring(_space1 + 1, _space2);	// Сохранить второе слово от первого символа после первого пробела и до второго пробела (не включительно)
-        	_name[2] = screen.name.substring(_space2 + 1);			// Сохранить весь оставшийся текст в третье слово от первого символа после второго пробела и до конца строки
-		}
+	// Если вторая строка пустая, а третья нет - переместить третью на вторую
+	if (_nameLine2.isEmpty() && !_nameLine3.isEmpty()) {
+		_nameLine2 = _nameLine3;
+		_nameLine3 = "";
 	}
 
-	// Составление строки баланса
-	String _balance;
-	if (screen.balance <= -1000000000) {
-		// Баланс отрицательный и слишком большой - не поместится на экран при выводе
-		_balance = "< -1 МЛРД.";
-	}
-	else {
-		// Баланс помещается на экран
-		_balance = tftFormatNumber(screen.balance);
-	}
-
-	// Вывести на дисплея имя
-	const int16_t _TOP = 0;
-	const int16_t _BOTTOM = 85;
-	const uint8_t _INTERVAL = 3;
-	if (_name[2] != "") {
-		// Имя из трех строк
-		tftPrintLines(TftPrintLinesOptions{_TOP,_BOTTOM,_INTERVAL},
-			_name[0],
-			_name[1],
-			_name[2]
-		);
-	}
-	else if (_name[1] != "") {
-		// Имя из двух строк
-		tftPrintLines(TftPrintLinesOptions{_TOP,_BOTTOM,_INTERVAL},
-			_name[0],
-			_name[1]
-		);
-	}
-	else if  (_name[0] != "") {
-		// Имя из одной строки
-		tftPrintLines(TftPrintLinesOptions{_TOP,_BOTTOM,_INTERVAL},
-			_name[0]
-		);
-	}
-	else {
-		// Пустое имя
-		tftPrintLines(TftPrintLinesOptions{_TOP,_BOTTOM,_INTERVAL},
-			"< NO NAME >"
-		);
-	}
-
-	// Вывести на дисплей баланс и единицы измерения баланса
-	tftPrint(_balance,100);
-	tftPrint(tftBalanceUnit,122);
-
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::TransAmount& screen) {
-	tftActualScreen = TftActualScreen::TRANS_AMOUNT;
-	tftClearScreen();
-
-	// Отображением суммы на дисплее вместе с мигающим нижним подчеркиванием занимается tftProcessing()
-
-	// Вывод заголовка "Сумма:"
-	const int16_t _TOP = 0;
-	const int16_t _BOTTOM = 52;
-	const uint8_t _INTERVAL = 3;
-	if (tftBalanceUnit == TFT_BALANCE_UNIT_MONEY) {
-		// Запад - предупреждение о кратности 100
-		tftPrintLines(TftPrintLinesOptions{_TOP,_BOTTOM,_INTERVAL},
-			"СУММА " + String(tftBalanceUnit) + ":",
-			"(КРАТНО 100)"
-		);
-	}
-	else {
-		// Восток - нет предупреждения о кратности 100
-		tftPrintLines(TftPrintLinesOptions{_TOP,_BOTTOM,_INTERVAL},
-			"СУММА " + String(tftBalanceUnit) + ":"
-		);
-	}
-
-	// Вывод информации по управлению
-	tftPrint("*      УДАЛИТЬ",100);
-	tftPrint("#  ПЕРЕВЕСТИ",122);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrTransAmountIncorrect& screen) {
-	tftActualScreen = TftActualScreen::ERR_TRANS_AMOUNT_INCORRECT;
-	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
-	tftPrintLines(TftPrintLinesOptions{},
-		"ОШИБКА",
-		"НЕ ВЕРНАЯ",
-		"СУММА",
-		"ПОВТОРИТЕ"
-	);
-
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::TransReceiverCard& screen) {
-	tftActualScreen = TftActualScreen::TRANS_RECEIVER_CARD;
-	tftClearScreen();
-	tftPrintLines(TftPrintLinesOptions{},
-		"ПРИЛОЖИТЕ",
-		"КАРТУ",
-		"ПОЛУЧАТЕЛЯ"
-	);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::TransSuccess& screen) {
-	tftActualScreen = TftActualScreen::TRANS_SUCCESS;
-	tftClearScreen();
-	tftPrintLines(TftPrintLinesOptions{},
-		"ПЕРЕВОД",
-		"ВЫПОЛНЕН"
-	);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrOperation& screen) {
-	tftActualScreen = TftActualScreen::ERR_OPERATION;
-	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
-	if (screen.errCode == "") {
-		// Код ошибки не указан
+	// Форматирование вывода в зависимости от количества строк имени
+	if (_nameLine1.isEmpty()) {
+		// Первая строка пустая
+		log_e("Открыт экран CombMatch. Первая строка имени рецепта пуста, на экран выведена ошибка.");
 		tftPrintLines(TftPrintLinesOptions{},
-			"ОШИБКА",
-			"ЗАПРОСА",
-			"К БД"
+			"СИНТЕЗ ОК",
+			"СБОЙ ОТЧЕТА",
+			"СООБЩИ",
+			"МАСТЕРУ"
+		);
+	}
+	else if (_nameLine2.isEmpty() && _nameLine3.isEmpty()) {
+		// Название из одной строки
+		log_i("Открыт экран CombMatch, название из одной строки.");
+		tftPrintLines(TftPrintLinesOptions{},
+			_MESSAGE_LINE_1,
+			_MESSAGE_LINE_2,
+			" ",
+			_nameLine1
+		);
+	}
+	else if (_nameLine3.isEmpty()) {
+		// Название из двух строк
+		log_i("Открыт экран CombMatch, название из двух строк.");
+		tftPrintLines(TftPrintLinesOptions{},
+			_MESSAGE_LINE_1,
+			_MESSAGE_LINE_2,
+			_nameLine1,
+			_nameLine2
 		);
 	}
 	else {
-		// Код ошибки указан
+		// Название из двух строк
+		log_i("Открыт экран CombMatch, название из трех строк.");
 		tftPrintLines(TftPrintLinesOptions{},
-			"ОШИБКА",
-			"ЗАПРОСА",
-			"ERR CODE:",
-			screen.errCode
+			"СИНТЕЗ ОК:",
+			_nameLine1,
+			_nameLine2,
+			_nameLine3
 		);
 	}
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrLink& screen) {
-	tftActualScreen = TftActualScreen::ERR_LINK;
-	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
-	tftPrintLines(TftPrintLinesOptions{},
-		"НЕТ СВЯЗИ",
-		"C БД",
-		"СООБЩИ",
-		"МАСТЕРУ"
-	);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -633,10 +431,13 @@ void tftSetScreen(const TftScreen::ErrLink& screen) {
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
 void tftSetScreen(const TftScreen::StartupOk& screen) {
 	tftActualScreen = TftActualScreen::STARTUP_OK;
-	tftClearScreen();
+	tftClearScreen(TFT_COLOR_BACK_EMPTY, TFT_COLOR_TEXT_EMPTY);
+	log_i("Открыт экран StartupOk.");
 	tftPrintLines(TftPrintLinesOptions{},
-		"ЗАПУСК",
-		"ЗАВЕРШЕН"
+		"СИСТЕМЫ",
+		"АКТИВНЫ.",
+		"АНАЛИЗ",
+		"КОНТУРОВ..."
 	);
 }
 
@@ -646,7 +447,8 @@ void tftSetScreen(const TftScreen::StartupOk& screen) {
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
 void tftSetScreen(const TftScreen::Test& screen) {
 	tftActualScreen = TftActualScreen::TEST;
-	tftClearScreen();
+	tftClearScreen(TFT_COLOR_BACK_EMPTY, TFT_COLOR_TEXT_EMPTY);
+	log_w("Открыт экран Test.");
 	// tftPrint("АБВГДЕЖЗ",23);
 	// tftPrint("ИЙКЛМНОП",46);
 	// tftPrint("РСТУФХЦЧ",69);
@@ -674,41 +476,13 @@ void tftSetScreen(const TftScreen::Test& screen) {
 
 // Переход на экран, принимает тип экрана и необходимые аргументы для наличии
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrTransZero& screen) {
-	tftActualScreen = TftActualScreen::ERR_TRANS_ZERO;
+void tftSetScreen(const TftScreen::ErrUnstable& screen) {
+	tftActualScreen = TftActualScreen::ERR_UNSTABLE;
 	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
+	log_e("Открыт экран ErrUnstable.");
 	tftPrintLines(TftPrintLinesOptions{},
-		"НЕДОС-",
-		"ТАТОЧНО",
-		"СРЕДСТВ"
-	);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrTransOverflow& screen) {
-	tftActualScreen = TftActualScreen::ERR_TRANS_OVERFLOW;
-	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
-	tftPrintLines(TftPrintLinesOptions{},
-		"ПРЕВЫШЕН",
-		"ПРЕДЕЛ",
-		"СУММЫ У",
-		"ПОЛУЧАТЕЛЯ"
-	);
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
-// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrReadCardIdEmpty& screen) {
-	tftActualScreen = TftActualScreen::ERR_READ_CARD_ID_EMPTY;
-	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
-	tftPrintLines(TftPrintLinesOptions{},
-		"CARD ID",
-		"НЕ ЗАПИСАН",
+		"КОНТУРЫ",
+		"НЕСТАБИЛЬНЫ",
 		"СООБЩИ",
 		"МАСТЕРУ"
 	);
@@ -718,14 +492,48 @@ void tftSetScreen(const TftScreen::ErrReadCardIdEmpty& screen) {
 
 // Переход на экран, принимает тип экрана и необходимые аргументы для наличии
 // Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
-void tftSetScreen(const TftScreen::ErrTransResultUnknown& screen) {
-	tftActualScreen = TftActualScreen::ERR_TRANS_RESULT_UNKNOWN;
+void tftSetScreen(const TftScreen::ErrTooManyContacts& screen) {
+	tftActualScreen = TftActualScreen::ERR_TOO_MANY_CONTACTS
 	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
+	log_e("Открыт экран ErrTooManyContacts.");
 	tftPrintLines(TftPrintLinesOptions{},
-		"ОШИБ. СВЯЗИ",
-		"ПЕРЕВОД МОГ",
-		"ПРОИЗОЙТИ",
-		"СВЕРЬ СЧЕТА"
+		"СЛИЯНИЕ",
+		"КОНТУРОВ",
+		"СООБЩИ",
+		"МАСТЕРУ"
+	);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
+// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
+void tftSetScreen(const TftScreen::ErrIdleError& screen) {
+	tftActualScreen = TftActualScreen::ERR_IDLE_ERROR
+	tftClearScreen(TFT_COLOR_BACK_ERROR,TFT_COLOR_TEXT_ERROR);
+	log_e("Открыт экран ErrIdleError.");
+	tftPrintLines(TftPrintLinesOptions{},
+		"АНОМАЛИЯ",
+		"НАПРЯЖЕНИЯ",
+		"СООБЩИ",
+		"МАСТЕРУ"
+	);
+
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+// Переход на экран, принимает тип экрана и необходимые аргументы для наличии
+// Пример вызова: tftSetScreen(TftScreen::Balance{name,balance}); или tftSetScreen(TftScreen::Connecting{});
+void tftSetScreen(const TftScreen::ErrIOError& screen) {
+	tftActualScreen = TftActualScreen::ERR_IO_ERROR;
+	tftClearScreen(TFT_COLOR_BACK_ERROR, TFT_COLOR_TEXT_ERROR);
+	log_e("Открыт экран ErrIOError.");
+	tftPrintLines(TftPrintLinesOptions{},
+		"ОТКАЗ",
+		"ПЕРИФЕРИИ",
+		"СООБЩИ",
+		"МАСТЕРУ"
 	);
 }
 
