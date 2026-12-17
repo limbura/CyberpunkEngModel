@@ -86,7 +86,7 @@ void setup() {
 	if (!fInit(pinControl)) {
 		// Ошибка инициализации пинов игрового поля - нельзя продолжать работу т.к. это может привести к КЗ при сканировании игрового поля с установленными перемычками
 		log_e("Ошибка инициализации контактов игрового поля.");
-		// TODO не забыть добавить вывод сообщения на дисплей
+		tftSetScreen(TftScreen::ErrIOError{});
 		while (true) delay(1000);
 	};
 
@@ -105,22 +105,22 @@ void loop() {
 		// Обнаружено изменение данных сканирования
 		switch (fConfirmedScanResult) {
 		case FScanResult::IDLE_ERROR:
-			// TODO вывести сообщение на дисплей
+			tftSetScreen(TftScreen::ErrIdleError{});
 			log_e("FScanResult IDLE_ERROR");
 			while (true) delay(1000);
 			break;
 		case FScanResult::IO_ERROR:
-			// TODO вывести сообщение на дисплей
+			tftSetScreen(TftScreen::ErrIOError{});
 			log_e("FScanResult IO_ERROR");
 			while (true) delay(1000);
 			break;
 		case FScanResult::TOO_MANY_CONTACTS:
-			// TODO вывести сообщение на дисплей
+			tftSetScreen(TftScreen::ErrTooManyContacts{});
 			log_e("FScanResult TOO_MANY_CONTACTS (подтвержден таймером)");
 			while (true) delay(1000);
 			break;
 		case FScanResult::UNSTABLE:
-			// TODO вывести сообщение на дисплей
+			tftSetScreen(TftScreen::ErrUnstable{});
 			log_e("FScanResult UNSTABLE (подтвержден таймером)");
 			while (true) delay(1000);
 			break;
@@ -128,7 +128,7 @@ void loop() {
 			// Сканирование успешно
 			if (fConfirmedCombination == FCombination{}) {
 				// Ничего не соединено
-				// TODO открыть экран дисплея ожидания соединений
+				tftSetScreen(TftScreen::CombEmpty{});
 				log_i("Успешно обнаружено отсутствие соединений.");
 			}
 			else {
