@@ -135,11 +135,34 @@ void loop() {
 				// Есть допустимое соединение
 				log_i("Успешно обнаружена новая комбинация:");
 				fLogCombination(fConfirmedCombination);
-				// TODO проверить по базе рецептов и при совпадении / не совпадении открывать соответствующие экраны
+				// Поиск совпадений собранного рецепта по базе
+				bool _notFound = true;
+				for (const FRecipe& recipe : F_RECIPES) {
+					if (recipe.combination == fConfirmedCombination) {
+						// Рецепт совпал
+						tftSetScreen(TftScreen::CombMatch{
+							recipe.nameLine1,
+							recipe.nameLine2,
+							recipe.nameLine3
+						});
+						_notFound = false;
+						log_i("Собран рецепт: %s %s %s",
+							recipe.nameLine1,
+							recipe.nameLine2,
+							recipe.nameLine3);
+						break;
+					}
+				}
+				if (_notFound) {
+					// Рецепт отсутствует в базе
+					tftSetScreen(TftScreen::CombMismatch{});
+					log_i("Собранная комбинация не найдена.");
+				}
 			}
 			break;
 		default:
-			log_e("Неизвестный FScanResult.");
+			tftSetScreen(TftScreen::ErrIOError{});
+			log_e("Неизвестный FScanResult: %u", static_cast<unsigned int>(fConfirmedScanResult));
 			while (true) delay(1000);
 			break;
 		}
