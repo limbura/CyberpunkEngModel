@@ -80,3 +80,7 @@ SVG из одной геометрии, а чтение и проверки ба
 python tests/test_generate_recipe_cards.py
 python tests/validate_recipes.py --self-test
 ```
+
+GitHub Actions автоматически запускает тесты генератора и пробную генерацию
+карточек из актуальной базы при каждом push, pull request и ручном запуске
+workflow `Validate recipes`. Результаты генерации в Git не записываются.
