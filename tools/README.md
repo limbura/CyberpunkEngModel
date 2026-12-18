@@ -14,7 +14,7 @@ python -m pip install -r tools/requirements.txt
 python tools/generate_recipe_cards.py
 ```
 
-По умолчанию создаются PNG (2400×1800, 1 бит, 300 dpi) и векторные SVG в
+По умолчанию создаются только PNG (2400×1800, 1 бит, 300 dpi) в
 папке `recipe_cards/` в корне. Пропорции — 4:3. При печати нужно сохранять
 пропорции (формат листа A5/A6 имеет немного другое соотношение сторон).
 
@@ -24,6 +24,7 @@ python tools/generate_recipe_cards.py
 python tools/generate_recipe_cards.py --template classic
 python tools/generate_recipe_cards.py --format png
 python tools/generate_recipe_cards.py --format svg
+python tools/generate_recipe_cards.py --format both
 python tools/generate_recipe_cards.py --width 1600
 python tools/generate_recipe_cards.py --help
 ```

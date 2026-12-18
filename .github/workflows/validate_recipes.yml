@@ -35,4 +35,4 @@ jobs:
       - name: Test recipe card generator
         run: python tests/test_generate_recipe_cards.py
       - name: Generate cards from the current database
-        run: python tools/generate_recipe_cards.py
+        run: python tools/generate_recipe_cards.py --format both

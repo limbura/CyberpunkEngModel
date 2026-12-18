@@ -32,7 +32,7 @@ OUTPUT_DIR = ROOT / "recipe_cards"
 
 IMAGE_WIDTH = 2400                   # Высота вычисляется из пропорции 4:3.
 PRINT_DPI = 300                     # Метаданные PNG; не меняют число пикселей.
-DEFAULT_FORMAT = "both"             # png, svg, both
+DEFAULT_FORMAT = "png"              # png, svg, both
 DEFAULT_TEMPLATE = "classic"
 
 # При необходимости укажите пути к двум TTF/OTF-шрифтам с кириллицей.
@@ -666,7 +666,7 @@ def main():
     parser.add_argument("--template", choices=TEMPLATES, default=DEFAULT_TEMPLATE,
                         help="шаблон оформления")
     parser.add_argument("--format", choices=("png", "svg", "both"), default=DEFAULT_FORMAT,
-                        help="формат файлов (по умолчанию оба)")
+                        help="формат файлов (по умолчанию: png)")
     parser.add_argument("--width", type=int, default=IMAGE_WIDTH,
                         help="ширина изображения; высота рассчитывается автоматически")
     args = parser.parse_args()
