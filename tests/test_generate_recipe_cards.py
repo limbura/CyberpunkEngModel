@@ -57,7 +57,13 @@ class RecipeCardTests(unittest.TestCase):
         previous = []
         crossings = []
         for route in routes:
-            self.assertTrue(cards.clear_of_contacts(route))
+            for pair in pairs:
+                for coord in pair:
+                    point = cards.POINTS[coord]
+                    if point not in (route[0], route[-1]):
+                        for a, b in cards.segments(route):
+                            self.assertGreaterEqual(cards.distance_to_segment(point, a, b),
+                                                    cards.CONTACT_CLEARANCE)
             self.assertTrue(all(cards.inside_grid(point) for point in route))
             new_crossings = cards.compatible_crossings(route, previous, crossings)
             self.assertIsNotNone(new_crossings)
@@ -69,8 +75,15 @@ class RecipeCardTests(unittest.TestCase):
             with self.subTest(pair=pair):
                 self.check_routes((pair,))
                 direct = tuple(cards.POINTS[p] for p in pair)
-                if cards.clear_of_contacts(direct):
-                    self.assertEqual(cards.route_wires((pair,)), (direct,))
+                self.assertEqual(cards.route_wires((pair,)), (direct,))
+
+    def test_reported_cards(self):
+        for pairs in [(("A1", "F4"),),
+                      (("A1", "C2"), ("A3", "A4"), ("D5", "F1")),
+                      (("A6", "B2"), ("C4", "E5"), ("B4", "F6"))]:
+            self.check_routes(pairs)
+            self.assertTrue(all(len(path) == 2 for path in cards.route_wires(pairs)))
+        self.check_routes((("D5", "F1"), ("E3", "E5")))
 
     def test_random_combinations(self):
         rng = random.Random(857)
@@ -83,13 +96,13 @@ class RecipeCardTests(unittest.TestCase):
 
     def test_fallback_keeps_other_routes_and_warns(self):
         pairs = (("A4", "E6"), ("B5", "E3"), ("B2", "C1"))
-        original = cards.route_candidates
+        original = cards.compatible_crossings
 
-        def without_one_candidate(a, b):
-            return () if (a, b) == pairs[0] else original(a, b)
+        def without_one_candidate(path, routed, crossings):
+            return None if path[0] == cards.POINTS["A4"] else original(path, routed, crossings)
 
         warnings = []
-        with patch.object(cards, "route_candidates", side_effect=without_one_candidate):
+        with patch.object(cards, "compatible_crossings", side_effect=without_one_candidate):
             routes = cards.route_wires(pairs, warn=warnings.append)
             # Другие перемычки по-прежнему присутствуют, проблемная — прямая.
             self.assertEqual(len(routes), 3)

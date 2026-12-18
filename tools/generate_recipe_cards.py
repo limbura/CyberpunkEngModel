@@ -293,6 +293,9 @@ def compatible_crossings(path, routed, crossings):
                     if segment_distance(a, b, c, d) < WIRE_CLEARANCE:
                         return None
                     continue
+                # Пересечение двух проводов должно оставаться видимым.
+                if any(math.dist(point, p) < 16 for p in POINTS.values()):
+                    return None
                 sine = abs(cross(sub(b, a), sub(d, c))) / (math.dist(a, b) * math.dist(c, d))
                 # Остроугольные пересечения дают слишком длинный разрыв.
                 if sine < .32 or min(math.dist(point, p) for p in (a, b, c, d)) < 7:
@@ -308,7 +311,18 @@ def route_wires(pairs, warn=None):
     """Трассировка; при неудаче используем прямые линии с предупреждением."""
     if warn is None:
         warn = lambda message: print(f"Предупреждение: {message}", file=sys.stderr)
-    candidates = [route_candidates(a, b) for a, b in pairs]
+    # Пустые кружки перекрывают прямую с белым зазором. Обходим только
+    # занятые концы других перемычек. Запасные ломаные обходят все кружки.
+    used = {POINTS[c] for pair in pairs for c in pair}
+    candidates = []
+    for a, b in pairs:
+        direct = (POINTS[a], POINTS[b])
+        options = route_candidates(a, b)
+        if direct not in options and all(
+                distance_to_segment(p, *direct) >= CONTACT_CLEARANCE
+                for p in used.difference(direct)):
+            options = (direct, *options)
+        candidates.append(options)
     indices = list(range(len(pairs)))
     shortest = sorted(indices, key=lambda i: math.dist(*(POINTS[p] for p in pairs[i])))
     fewest = sorted(indices, key=lambda i: len(candidates[i]))
@@ -462,6 +476,12 @@ class Canvas:
     def rect(self, x, y, w, h, fill=None, stroke="black", width=1):
         self.polygon(((x, y), (x+w, y), (x+w, y+h), (x, y+h)), fill, stroke, width)
 
+    def white_disc(self, x, y, r):
+        if self.draw is not None:
+            self.draw.ellipse((*self.px((x-r, y-r)), *self.px((x+r, y+r))), fill=255)
+        if self.svg is not None:
+            self.svg.append(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r}" fill="white"/>')
+
     def circle(self, x, y, r, filled=False):
         if self.draw is not None:
             self.draw.ellipse((*self.px((x-r, y-r)), *self.px((x+r, y+r))),
@@ -545,6 +565,8 @@ def draw_field(canvas, card):
     used = {coordinate for pair in card.pairs for coordinate in pair}
     # Важно: рисуем все позиции из POINTS, а не только контакты из FIELD_MAP.
     for coordinate, (x, y) in POINTS.items():
+        if coordinate not in used:
+            canvas.white_disc(x, y, CONTACT_RADIUS + 2.5)
         canvas.circle(x, y, CONTACT_RADIUS, coordinate in used)
 
 
@@ -680,3 +702,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
