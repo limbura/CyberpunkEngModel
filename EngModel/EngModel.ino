@@ -90,6 +90,7 @@ void setup() {
 		while (true) delay(1000);
 	};
 
+	tftSetScreen(TftScreen::StartupOk{});
 	PRINTL("======= Запуск завершен =======");
 	log_i("======= Запуск завершен =======");
 
@@ -101,8 +102,13 @@ void loop() {
 
 	// Сканирование игрового поля ===================================================================================================================================
 
-	if (fProcessing(pinControl)) {
+	static bool mismatchDelayTimerOn = false;		// Идет задержка до открытия экрана "комбинация не обнаружена"
+	static TonTimer mismatchDelayTimer;				// Таймер задержки
+	bool _scanChanged = fProcessing(pinControl);	// Состояние поля изменилось
+
+	if (_scanChanged) {
 		// Обнаружено изменение данных сканирования
+		mismatchDelayTimerOn = false;				// Сброс открытия с задержкой экрана "комбинация не обнаружена"
 		switch (fConfirmedScanResult) {
 		case FScanResult::IDLE_ERROR:
 			tftSetScreen(TftScreen::ErrIdleError{});
@@ -132,7 +138,7 @@ void loop() {
 				log_i("Успешно обнаружено отсутствие соединений.");
 			}
 			else {
-				// Есть допустимое соединение
+				// Есть соединения
 				log_i("Успешно обнаружена новая комбинация:");
 				fLogCombination(fConfirmedCombination);
 				// Поиск совпадений собранного рецепта по базе
@@ -155,7 +161,14 @@ void loop() {
 				}
 				if (_notFound) {
 					// Рецепт отсутствует в базе
-					tftSetScreen(TftScreen::CombMismatch{});
+					if (tftActualScreen != TftActualScreen::COMB_MISMATCH) {
+						// Экран "комбинация не найдена" пока не открыт
+						if (tftActualScreen != TftActualScreen::COMB_EMPTY) {
+							// Немедленно перейти на экран ожидания (если он итак не открыт)
+							tftSetScreen(TftScreen::CombEmpty{});
+						}
+						mismatchDelayTimerOn = true; 	// Запустить переход c задержкой на экран "комбинация не найдена"
+					}
 					log_i("Собранная комбинация не найдена.");
 				}
 			}
@@ -166,6 +179,13 @@ void loop() {
 			while (true) delay(1000);
 			break;
 		}
+	}
+
+	// Переход на экран "комбинация не найдена" с задержкой, сброс таймера если комбинация поменялась
+	mismatchDelayTimer.Parameters(mismatchDelayTimerOn && !_scanChanged, MISMATCH_DELAY, TimeFormat::Seconds);
+	if (mismatchDelayTimer.Q()) {
+		mismatchDelayTimerOn = false;
+		tftSetScreen(TftScreen::CombMismatch{});
 	}
 
 }
