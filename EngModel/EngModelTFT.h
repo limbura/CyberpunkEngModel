@@ -335,8 +335,8 @@ void tftSetScreen(const TftScreen::CombEmpty& screen) {
 	tftPrintLines(TftPrintLinesOptions{},
 		"МОДУЛЬ",
 		"СБОРКИ:",
-		"ОЖИДАНИЕ",
-		"СХЕМЫ"
+		"АНАЛИЗ",
+		"СХЕМЫ..."
 	);
 }
 
