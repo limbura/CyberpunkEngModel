@@ -142,6 +142,33 @@ class RecipeCardTests(unittest.TestCase):
             self.assertNotIn("F01", labels)
             self.assertIn("КОНФИГУРАЦИЯ КОНТУРОВ", labels)
 
+    def test_wire_over_unused_contact(self):
+        # D5–F1 проходит через незадействованный контакт E3.
+        card = cards.Card(1, 1, ("ТЕСТ",), (("D5", "F1"),))
+        canvas = cards.Canvas(2560, cards.find_fonts(), "both")
+        cards.render_classic(canvas, card)
+        center = cards.POINTS["E3"]
+        self.assertEqual(canvas.image.getpixel(tuple(map(round, canvas.px(center)))), 0)
+        # PNG и SVG должны иметь один порядок слоёв.
+        root = ElementTree.fromstring("\n".join((*canvas.svg, "</svg>")))
+        ns = "{http://www.w3.org/2000/svg}"
+        elements = list(root)
+        empty = next(i for i, e in enumerate(elements)
+                     if e.tag == ns + "circle" and float(e.get("cx")) == center[0]
+                     and float(e.get("cy")) == center[1])
+        wire = next(i for i, e in enumerate(elements)
+                    if e.tag == ns + "polyline" and e.get("stroke-width") == str(cards.WIRE_WIDTH))
+        self.assertLess(empty, wire)
+        for i, e in enumerate(elements):
+            if e.tag == ns + "circle" and e.get("fill") == "#000000":
+                self.assertGreater(i, wire)
+
+    def test_crossing_over_unused_contact(self):
+        pairs = (("D5", "F1"), ("C1", "F4"))
+        routes = cards.route_wires(pairs)
+        self.check_routes(pairs)
+        self.assertTrue(all(len(route) == 2 for route in routes))
+
     def test_large_table_and_configurable_instruction(self):
         coords = list(self.mapping.values())[:22]
         card = cards.Card(1, 1, ("ТЕСТ",), tuple(zip(coords[::2], coords[1::2])))

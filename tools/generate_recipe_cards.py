@@ -201,9 +201,9 @@ def segment_distance(a, b, c, d):
                distance_to_segment(c, a, b), distance_to_segment(d, a, b))
 
 
-def clear_of_contacts(path):
-    """Не пересекать ни один из 34 посторонних контактов, даже отключённых."""
-    obstacles = [p for p in POINTS.values() if p != path[0] and p != path[-1]]
+def clear_of_contacts(path, used):
+    """Обходим только концы других перемычек текущего рецепта."""
+    obstacles = used.difference((path[0], path[-1]))
     for a, b in segments(path):
         if any(distance_to_segment(p, a, b) < CONTACT_CLEARANCE for p in obstacles):
             return False
@@ -239,7 +239,7 @@ def route_candidates(start, end):
                 candidates.append((a, bend(f1, o), bend(f2, o), b))
 
     # Если прямые и короткие ломаные не подходят, используем свободные
-    # промежутки между рядами/столбцами. Это помогает, например, при A1–F4.
+    # промежутки между рядами/столбцами.
     def corners(p, ox, oy):
         return [(p[0] + sx*CELL_W/2 + ox, p[1] + sy*CELL_H/2 + oy)
                 for sx in (-1, 1) for sy in (-1, 1)]
@@ -277,7 +277,7 @@ def route_candidates(start, end):
         return True
 
     valid = [path for path in dict.fromkeys(map(simplify, candidates))
-             if all(inside_grid(p) for p in path) and clear_of_contacts(path) and simple(path)]
+             if all(inside_grid(p) for p in path) and simple(path)]
     return tuple(sorted(valid, key=lambda p: sum(math.dist(x, y) for x, y in segments(p))
                         + 8 * (len(p) - 2)))
 
@@ -293,9 +293,6 @@ def compatible_crossings(path, routed, crossings):
                     if segment_distance(a, b, c, d) < WIRE_CLEARANCE:
                         return None
                     continue
-                # Пересечение двух проводов должно оставаться видимым.
-                if any(math.dist(point, p) < 16 for p in POINTS.values()):
-                    return None
                 sine = abs(cross(sub(b, a), sub(d, c))) / (math.dist(a, b) * math.dist(c, d))
                 # Остроугольные пересечения дают слишком длинный разрыв.
                 if sine < .32 or min(math.dist(point, p) for p in (a, b, c, d)) < 7:
@@ -311,18 +308,11 @@ def route_wires(pairs, warn=None):
     """Трассировка; при неудаче используем прямые линии с предупреждением."""
     if warn is None:
         warn = lambda message: print(f"Предупреждение: {message}", file=sys.stderr)
-    # Пустые кружки перекрывают прямую с белым зазором. Обходим только
-    # занятые концы других перемычек. Запасные ломаные обходят все кружки.
+    # Незадействованные контакты не являются препятствиями для маршрута.
     used = {POINTS[c] for pair in pairs for c in pair}
-    candidates = []
-    for a, b in pairs:
-        direct = (POINTS[a], POINTS[b])
-        options = route_candidates(a, b)
-        if direct not in options and all(
-                distance_to_segment(p, *direct) >= CONTACT_CLEARANCE
-                for p in used.difference(direct)):
-            options = (direct, *options)
-        candidates.append(options)
+    candidates = [tuple(path for path in route_candidates(a, b)
+                        if clear_of_contacts(path, used))
+                  for a, b in pairs]
     indices = list(range(len(pairs)))
     shortest = sorted(indices, key=lambda i: math.dist(*(POINTS[p] for p in pairs[i])))
     fewest = sorted(indices, key=lambda i: len(candidates[i]))
@@ -476,12 +466,6 @@ class Canvas:
     def rect(self, x, y, w, h, fill=None, stroke="black", width=1):
         self.polygon(((x, y), (x+w, y), (x+w, y+h), (x, y+h)), fill, stroke, width)
 
-    def white_disc(self, x, y, r):
-        if self.draw is not None:
-            self.draw.ellipse((*self.px((x-r, y-r)), *self.px((x+r, y+r))), fill=255)
-        if self.svg is not None:
-            self.svg.append(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r}" fill="white"/>')
-
     def circle(self, x, y, r, filled=False):
         if self.draw is not None:
             self.draw.ellipse((*self.px((x-r, y-r)), *self.px((x+r, y+r))),
@@ -559,15 +543,18 @@ def draw_field(canvas, card):
         print(f"Предупреждение: рецепт #{card.number} ({' '.join(card.names)}, "
               f"строка {card.line}): {message}", file=sys.stderr)
 
+    used = {coordinate for pair in card.pairs for coordinate in pair}
+    # Все незадействованные позиции лежат под проводами.
+    for coordinate, (x, y) in POINTS.items():
+        if coordinate not in used:
+            canvas.circle(x, y, CONTACT_RADIUS)
     for path in route_wires(card.pairs, warn=warn_route):
         canvas.line(path, WIRE_HALO, "white")
         canvas.line(path, WIRE_WIDTH)
-    used = {coordinate for pair in card.pairs for coordinate in pair}
-    # Важно: рисуем все позиции из POINTS, а не только контакты из FIELD_MAP.
+    # Концы перемычек рисуются поверх проводов.
     for coordinate, (x, y) in POINTS.items():
-        if coordinate not in used:
-            canvas.white_disc(x, y, CONTACT_RADIUS + 2.5)
-        canvas.circle(x, y, CONTACT_RADIUS, coordinate in used)
+        if coordinate in used:
+            canvas.circle(x, y, CONTACT_RADIUS, filled=True)
 
 
 def draw_component_list(canvas, card, text):
