@@ -48,36 +48,46 @@ constexpr FCombination fMakeCombination(std::initializer_list<FJumper> jumpers) 
 constexpr FRecipe F_RECIPES[] = {
     {
         fMakeCombination({
-            {F01, F10},
-            {F02, F03}
+            {A1, C2},
+            {A3, A4}
         }),
         "ХУЕРГА",
         "УР. 2"
     },
 	{
         fMakeCombination({
-            {F01, F10},
-            {F02, F03},
-            {F15, F20}
+            {A1, C2},
+            {A3, A4},
+            {D5, F1}
         }),
         "ХУЕРГА",
         "УР. 3"
     },
     {
         fMakeCombination({
-            {F04, F05},
-            {F11, F18},
-            {F07, F23}
+            {A6, B2},
+            {C4, E5},
+            {B4, F6}
         }),
         "АЦЦКИЙ",
         "ХУЕТАЙЗЕР"
     },
 	{
         fMakeCombination({
-            {F01, F22}
+            {A1, F4}
         }),
         "ХУЕВИНА"
-    }
+    },
+	{
+        fMakeCombination({
+            {A1, C2},
+            {A3, A4},
+            {D5, F1},
+			{B3, D3}
+        }),
+        "ХУЕРГА",
+        "УР. 3"
+	}
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
