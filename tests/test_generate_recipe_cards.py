@@ -1,10 +1,13 @@
 """Локальная проверка генератора карточек (требуется Pillow)."""
 import itertools
+import contextlib
+import io
 from pathlib import Path
 import random
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 
 from PIL import Image
@@ -77,6 +80,34 @@ class RecipeCardTests(unittest.TestCase):
                 pairs = tuple(zip(points[::2], points[1::2]))
                 with self.subTest(pairs=pairs):
                     self.check_routes(pairs)
+
+    def test_fallback_keeps_other_routes_and_warns(self):
+        pairs = (("A4", "E6"), ("B5", "E3"), ("B2", "C1"))
+        original = cards.route_candidates
+
+        def without_one_candidate(a, b):
+            return () if (a, b) == pairs[0] else original(a, b)
+
+        warnings = []
+        with patch.object(cards, "route_candidates", side_effect=without_one_candidate):
+            routes = cards.route_wires(pairs, warn=warnings.append)
+            # Другие перемычки по-прежнему присутствуют, проблемная — прямая.
+            self.assertEqual(len(routes), 3)
+            self.assertEqual(routes[-1], tuple(cards.POINTS[p] for p in pairs[0]))
+            self.assertEqual(len(warnings), 1)
+            self.assertIn("A4–E6", warnings[0])
+            self.assertIn("прямая линия", warnings[0])
+            card = cards.Card(1, 42, ("ТЕСТОВЫЙ", "ИМПЛАНТ"), pairs)
+            console = io.StringIO()
+            canvas = cards.Canvas(1600, cards.find_fonts(), "both")
+            with contextlib.redirect_stderr(console), tempfile.TemporaryDirectory() as temp:
+                cards.render_classic(canvas, card)
+                paths = canvas.save(Path(temp) / "card")
+                self.assertEqual(len(paths), 2)
+                self.assertTrue(all(path.is_file() for path in paths))
+            for fragment in ("Предупреждение", "рецепт #1", "ТЕСТОВЫЙ ИМПЛАНТ",
+                             "строка 42", "A4–E6"):
+                self.assertIn(fragment, console.getvalue())
 
     def test_render(self):
         # 36 одинаковых позиций, ровно два заполненных конца на компонент.

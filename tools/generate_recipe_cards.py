@@ -304,12 +304,11 @@ def compatible_crossings(path, routed, crossings):
     return new_crossings
 
 
-def route_wires(pairs):
-    """Детерминированная трассировка; не рисуем неоднозначную схему."""
+def route_wires(pairs, warn=None):
+    """Трассировка; при неудаче используем прямые линии с предупреждением."""
+    if warn is None:
+        warn = lambda message: print(f"Предупреждение: {message}", file=sys.stderr)
     candidates = [route_candidates(a, b) for a, b in pairs]
-    if any(not opts for opts in candidates):
-        i = next(i for i, opts in enumerate(candidates) if not opts)
-        raise ValueError(f"не удалось проложить перемычку {' — '.join(pairs[i])}")
     indices = list(range(len(pairs)))
     shortest = sorted(indices, key=lambda i: math.dist(*(POINTS[p] for p in pairs[i])))
     fewest = sorted(indices, key=lambda i: len(candidates[i]))
@@ -319,27 +318,43 @@ def route_wires(pairs):
         order = indices.copy()
         rng.shuffle(order)
         orders.append(order)
+
     seen = set()
+    best_indices = []
+    best_routes = []
     for order in orders:
         if tuple(order) in seen:
             continue
         seen.add(tuple(order))
         routed = []
+        routed_indices = []
         crossings = []
         for i in order:
             for path in candidates[i]:
                 new_crossings = compatible_crossings(path, routed, crossings)
                 if new_crossings is not None:
                     routed.append(path)
+                    routed_indices.append(i)
                     crossings.extend(new_crossings)
                     break
-            else:
-                break
+            # Если эта перемычка не разрешилась, всё равно пробуем остальные.
         if len(routed) == len(pairs):
             return tuple(routed)  # Порядок наложения линий при рисовании.
-    raise ValueError("не удалось проложить все перемычки без наложений и "
-                     "неоднозначных пересечений: " +
-                     ", ".join(f"{a}–{b}" for a, b in pairs))
+        if len(routed) > len(best_routes):
+            best_routes = routed
+            best_indices = routed_indices
+
+    # Сохраняем наибольшее число успешно проложенных перемычек.
+    # Для оставшихся обязательно рисуем прямую, даже если она пересекает
+    # сторонние контакты или другие линии. Предупреждение не останавливает
+    # генерацию, но сообщает, какую именно карточку надо проверить.
+    for i, (a, b) in enumerate(pairs):
+        if i not in best_indices:
+            warn(f"перемычка {a}–{b}: не удалось подобрать однозначную "
+                 "траекторию; используется прямая линия, возможно прохождение "
+                 "через посторонние контакты или наложение на другие перемычки.")
+            best_routes.append((POINTS[a], POINTS[b]))
+    return tuple(best_routes)
 
 
 # =============================================================================
@@ -520,7 +535,11 @@ def draw_field(canvas, card):
         canvas.line(((x, GRID_Y), (x, GRID_Y+CELL_H*6)), .55, dash=(2, 4))
         canvas.line(((GRID_X, y), (GRID_X+CELL_W*6, y)), .55, dash=(2, 4))
 
-    for path in route_wires(card.pairs):
+    def warn_route(message):
+        print(f"Предупреждение: рецепт #{card.number} ({' '.join(card.names)}, "
+              f"строка {card.line}): {message}", file=sys.stderr)
+
+    for path in route_wires(card.pairs, warn=warn_route):
         canvas.line(path, WIRE_HALO, "white")
         canvas.line(path, WIRE_WIDTH)
     used = {coordinate for pair in card.pairs for coordinate in pair}
