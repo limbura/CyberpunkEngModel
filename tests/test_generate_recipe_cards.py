@@ -18,29 +18,38 @@ import generate_recipe_cards as cards
 
 class RecipeCardTests(unittest.TestCase):
     def setUp(self):
-        self.mapping = cards.validate_field_map(cards.FIELD_MAP, 23)
+        size = cards.field_size_from_settings(cards.SETTINGS_FILE.read_text(encoding="utf-8-sig"))
+        self.mapping = cards.parse_field_contacts(
+            cards.FIELD_TYPES_FILE.read_text(encoding="utf-8-sig"), size)
 
     def test_map(self):
-        self.assertEqual(len(self.mapping), 23)
-        self.assertEqual(self.mapping["F01"], "A1")
-        self.assertEqual(self.mapping["F23"], "F6")
-        self.assertEqual(self.mapping["F20"], "F1")
-        self.assertEqual(self.mapping["F22"], "F4")
+        self.assertEqual(len(set(self.mapping.values())), len(self.mapping))
+        self.assertTrue(set(self.mapping.values()) <= set(cards.POINTS))
 
-    def test_bad_map(self):
-        mapping = [row.copy() for row in cards.FIELD_MAP]
-        mapping[0][1] = "F01"
-        mapping[0][2] = "F29"
-        with self.assertRaises(ValueError) as cm:
-            cards.validate_field_map(mapping, 23)
-        message = str(cm.exception)
-        for value in ("A1 и A2", "A3", "F29", "F02"):
-            self.assertIn(value, message)
-        mapping[1].pop()
-        with self.assertRaisesRegex(ValueError, "строка B"):
-            cards.validate_field_map(mapping, 23)
-        with self.assertRaisesRegex(ValueError, "6 строк"):
-            cards.validate_field_map([], 23)
+    def test_read_cards_aliases(self):
+        # Смена способа записи не должна менять ни пары, ни названия карточек.
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "recipes.h"
+            def read(pair):
+                path.write_text('constexpr FRecipe F_RECIPES[] = { '
+                                '{ fMakeCombination({{' + pair + '}}), "ТЕСТ" } };',
+                                encoding="utf-8")
+                with patch.object(cards, "RECIPE_FILE", path):
+                    return cards.read_cards()
+            a, b = list(self.mapping)[:2]
+            expected = read(f"{a}, {b}")
+            self.assertEqual(read(f"{self.mapping[a]}, {self.mapping[b]}"), expected)
+            self.assertEqual(read(f"{a}, {self.mapping[b]}"), expected)
+            self.assertEqual(expected[0].pairs, ((self.mapping[a], self.mapping[b]),))
+
+    def test_invalid_map_in_generator(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "field.h"
+            path.write_text("enum FContact : uint8_t { NONE=0, F01, F01 };",
+                            encoding="utf-8")
+            with patch.object(cards, "FIELD_TYPES_FILE", path):
+                with self.assertRaisesRegex(ValueError, r"field.h:1:.*F02"):
+                    cards.read_cards()
 
     def test_component_forms(self):
         forms = cards.CLASSIC_TEXT["component_forms"]

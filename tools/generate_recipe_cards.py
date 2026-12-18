@@ -19,7 +19,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 # Используем уже имеющиеся парсер и проверку рецептов, а не второй парсер C++.
 sys.path.insert(0, str(ROOT / "tests"))
-from validate_recipes import Parser, field_size_from_settings, tokens, validate
+from validate_recipes import (ParseError, Parser, contact_names,
+                              field_size_from_settings, parse_field_contacts, tokens, validate)
 
 
 # =============================================================================
@@ -28,6 +29,7 @@ from validate_recipes import Parser, field_size_from_settings, tokens, validate
 
 RECIPE_FILE = ROOT / "EngModel" / "EngModelRecipes.h"
 SETTINGS_FILE = ROOT / "EngModel" / "EngModelSettings.h"
+FIELD_TYPES_FILE = ROOT / "EngModel" / "EngModelFieldTypes.h"
 OUTPUT_DIR = ROOT / "recipe_cards"
 
 IMAGE_WIDTH = 2400                   # Высота вычисляется из пропорции 4:3.
@@ -40,16 +42,8 @@ DEFAULT_TEMPLATE = "classic"
 FONT_REGULAR = None
 FONT_BOLD = None
 
-# Строки A–F, столбцы 1–6. None — физически не подключённая клетка.
-# На печатной схеме ВСЕ 36 клеток отображаются одинаково.
-FIELD_MAP = [
-    ["F01", None,  "F02", "F03", None,  "F04"],  # A
-    [None,  "F05", "F06", "F07", "F08", None ],  # B
-    ["F09", "F10", None,  "F11", None,  "F12"],  # C
-    ["F13", None,  "F14", None,  "F15", None ],  # D
-    [None,  "F16", "F17", None,  "F18", "F19"],  # E
-    ["F20", None,  "F21", "F22", None,  "F23"],  # F
-]
+# Соответствие F01–Fxx игровым координатам читается из enum FContact
+# в EngModelFieldTypes.h. На карточке все 36 клеток отображаются одинаково.
 
 # Все надписи первого шаблона.
 CLASSIC_TEXT = {
@@ -79,38 +73,6 @@ COL_LABELS = "123456"
 LOGICAL_WIDTH, LOGICAL_HEIGHT = 640, 480
 
 
-def validate_field_map(field_map, field_size):
-    """Вернуть {F01: A1, ...} или сообщить обо всех найденных ошибках."""
-    errors = []
-    expected = {f"F{i:02d}" for i in range(1, field_size + 1)}
-    mapping = {}
-    if not isinstance(field_map, (list, tuple)) or len(field_map) != 6:
-        raise ValueError("FIELD_MAP: требуется ровно 6 строк (A–F).")
-    for row_index, row in enumerate(field_map):
-        label = ROW_LABELS[row_index]
-        if not isinstance(row, (list, tuple)) or len(row) != 6:
-            errors.append(f"строка {label}: требуется ровно 6 клеток")
-            continue
-        for col_index, contact in enumerate(row):
-            coordinate = label + COL_LABELS[col_index]
-            if contact is None:
-                continue
-            if not isinstance(contact, str) or contact not in expected:
-                errors.append(f"клетка {coordinate}: недопустимый контакт "
-                              f"{contact!r}; ожидается F01–F{field_size:02d} или None")
-            elif contact in mapping:
-                errors.append(f"контакт {contact} указан дважды: "
-                              f"{mapping[contact]} и {coordinate}")
-            else:
-                mapping[contact] = coordinate
-    missing = sorted(expected - mapping.keys())
-    if missing:
-        errors.append("отсутствуют контакты: " + ", ".join(missing))
-    if errors:
-        raise ValueError("Ошибки FIELD_MAP:\n  - " + "\n  - ".join(errors))
-    return mapping
-
-
 @dataclass(frozen=True)
 class Card:
     number: int
@@ -121,16 +83,20 @@ class Card:
 
 def read_cards():
     size = field_size_from_settings(SETTINGS_FILE.read_text(encoding="utf-8-sig"))
-    mapping = validate_field_map(FIELD_MAP, size)
+    try:
+        mapping = parse_field_contacts(FIELD_TYPES_FILE.read_text(encoding="utf-8-sig"), size)
+    except ParseError as e:
+        raise ValueError(f"{FIELD_TYPES_FILE.name}:{e.line}: {e}") from e
+    names = contact_names(mapping)
     source = RECIPE_FILE.read_text(encoding="utf-8-sig")
-    _, issues = validate(source, size)
+    _, issues = validate(source, size, mapping)
     if issues:
         raise ValueError("База рецептов не прошла проверку:\n" + "\n".join(
             f"  {RECIPE_FILE.name}:{issue.line}: {issue.message}" for issue in issues))
     recipes = Parser(tokens(source)).database()
     return [
         Card(index, recipe.line, tuple(t.value for t in recipe.names if t.value),
-             tuple((mapping[a.value], mapping[b.value]) for a, b in recipe.pairs))
+             tuple((mapping[names[a.value]], mapping[names[b.value]]) for a, b in recipe.pairs))
         for index, recipe in enumerate(recipes, 1)
     ]
 
