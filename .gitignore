@@ -26,7 +26,16 @@ desktop.ini
 # Пароли
 *Secrets.h
 
-# Сгенерированные карточки рецептов и временные файлы Python
+# Сгенерированные карточки рецептов
 /recipe_cards/
 /.recipe_cards_*/
+
+# Python
+.venv/
 __pycache__/
+*.py[cod]
+
+# Python tests
+.pytest_cache/
+.coverage
+htmlcov/
