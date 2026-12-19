@@ -120,184 +120,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Jumper:SolderJumper_2_Open"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 0)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom no)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "JP"
-				(at 0 2.032 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "SolderJumper_2_Open"
-				(at 0 -2.54 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 -7.62 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Solder Jumper, 2-pole, open"
-				(at 0 -5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "solder jumper SPST"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "SolderJumper*Open*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "SolderJumper_2_Open_0_1"
-				(polyline
-					(pts
-						(xy -0.254 1.016) (xy -0.254 -1.016)
-					)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(arc
-					(start -0.254 -1.016)
-					(mid -1.2656 0)
-					(end -0.254 1.016)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(arc
-					(start 0.254 1.016)
-					(mid 1.2656 0)
-					(end 0.254 -1.016)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type outline)
-					)
-				)
-				(polyline
-					(pts
-						(xy 0.254 1.016) (xy 0.254 -1.016)
-					)
-					(stroke
-						(width 0.1524)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "SolderJumper_2_Open_1_1"
-				(pin passive line
-					(at -5.08 0 0)
-					(length 3.81)
-					(name "A"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 5.08 0 180)
-					(length 3.81)
-					(name "B"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "Device:D_Schottky"
 			(pin_numbers
 				(hide yes)
@@ -3381,21 +3203,13 @@
 	)
 	(symbol (lib_id "Connector_Generic:Conn_01x08") (at 241.300 53.340 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d21c8705-8d95-4872-a138-be9e6ec9e12b") (property "Reference" "J4" (at 241.300 39.370 0) (effects (font (size 1.27 1.27)) ))(property "Value" "ST7735S" (at 241.300 41.910 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical" (at 241.300 53.340 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "53009721-fef6-4a22-9920-7d9af3c85870"))(pin "2" (uuid "455088d9-2811-4dae-9aa2-4b652d5a0504"))(pin "3" (uuid "16343104-cfa4-4933-ab47-ad4e4ba04f65"))(pin "4" (uuid "54b2fbf2-cafe-44aa-bfcd-dee4e6d2bcd3"))(pin "5" (uuid "3c415c49-048b-4df6-b4f8-5582115a213a"))(pin "6" (uuid "6ff1a033-cc95-4f0d-8f7e-8dc14c4fbe5e"))(pin "7" (uuid "2c94afd4-3c5e-47c7-91ca-0f868fbdae2b"))(pin "8" (uuid "de562e3b-aa12-4fac-8a8d-2533e067024d")) (instances (project "EngModel_KiCad" (path "/e2211401-353e-43c0-9bc9-410687325a6a" (reference "J4") (unit 1)))))
 	(symbol (lib_id "Connector_Generic:Conn_01x02") (at 259.080 104.140 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e241da03-ec2b-41ec-9f7f-a8f68c6f5da4") (property "Reference" "J5" (at 259.080 97.790 0) (effects (font (size 1.27 1.27)) ))(property "Value" "5V DC" (at 259.080 100.330 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "Connector_Wire:SolderWire-0.5sqmm_1x02_P4.6mm_D0.9mm_OD2.1mm" (at 259.080 104.140 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "f45e3d56-ddbc-466c-9930-bcd78463e11f"))(pin "2" (uuid "e9f5d767-4f79-464f-a0d3-4b10b169709c")) (instances (project "EngModel_KiCad" (path "/e2211401-353e-43c0-9bc9-410687325a6a" (reference "J5") (unit 1)))))
-	(symbol (lib_id "Device:D_Schottky") (at 228.600 104.140 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e84f09b3-c99f-4070-8da7-8f7e8e52baaa") (property "Reference" "D1" (at 228.600 97.790 0) (effects (font (size 1.27 1.27)) ))(property "Value" "SS34" (at 228.600 100.330 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "Diode_SMD:D_SMA" (at 228.600 104.140 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "a49b7737-beea-471a-b97a-6bf4c68e9f7d"))(pin "2" (uuid "5d2fcd8c-cb13-48ff-b274-366f13a28932")) (instances (project "EngModel_KiCad" (path "/e2211401-353e-43c0-9bc9-410687325a6a" (reference "D1") (unit 1)))))
-	(symbol (lib_id "Jumper:SolderJumper_2_Open") (at 228.600 116.840 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "edb95d1f-f865-4c19-9557-0d7c065d3574") (property "Reference" "JP1" (at 228.600 110.490 0) (effects (font (size 1.27 1.27)) ))(property "Value" "BYPASS" (at 228.600 113.030 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm" (at 228.600 116.840 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "9891db63-ef1f-409b-82c2-8f01da9be265"))(pin "2" (uuid "7787654a-4824-4c9a-9e2d-986457cb6e67")) (instances (project "EngModel_KiCad" (path "/e2211401-353e-43c0-9bc9-410687325a6a" (reference "JP1") (unit 1)))))
-	(wire (pts (xy 217.170 104.140) (xy 224.790 104.140)) (stroke (width 0) (type default)) (uuid "3e4dc418-a4b2-4a1a-a680-dd4ba581efcd"))
-	(wire (pts (xy 217.170 104.140) (xy 217.170 116.840)) (stroke (width 0) (type default)) (uuid "3430df6e-3414-47f6-9f3c-4c539f3f3bc5"))
-	(wire (pts (xy 217.170 116.840) (xy 223.520 116.840)) (stroke (width 0) (type default)) (uuid "c18d23cf-d8d3-4639-b476-42ffb0545cfd"))
-	(junction (at 217.17 104.14) (diameter 0) (color 0 0 0 0) (uuid "c9a60a4a-d225-4fac-af91-30e36d9f7d6e"))
+	(symbol (lib_id "Device:D_Schottky") (at 228.600 104.140 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e84f09b3-c99f-4070-8da7-8f7e8e52baaa") (property "Reference" "D1" (at 228.600 97.790 0) (effects (font (size 1.27 1.27)) ))(property "Value" "1N5819" (at 228.600 100.330 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal" (at 228.600 104.140 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "a49b7737-beea-471a-b97a-6bf4c68e9f7d"))(pin "2" (uuid "5d2fcd8c-cb13-48ff-b274-366f13a28932")) (instances (project "EngModel_KiCad" (path "/e2211401-353e-43c0-9bc9-410687325a6a" (reference "D1") (unit 1)))))
+	(wire (pts (xy 210.820 104.140) (xy 224.790 104.140)) (stroke (width 0) (type default)) (uuid "3e4dc418-a4b2-4a1a-a680-dd4ba581efcd"))
 	(wire (pts (xy 240.030 104.140) (xy 232.410 104.140)) (stroke (width 0) (type default)) (uuid "84aa7349-af69-4084-a0e0-fba7de6f5e78"))
-	(wire (pts (xy 240.030 104.140) (xy 240.030 116.840)) (stroke (width 0) (type default)) (uuid "49a975d5-5544-45c3-bc80-6d5e45756153"))
-	(wire (pts (xy 240.030 116.840) (xy 233.680 116.840)) (stroke (width 0) (type default)) (uuid "2798b1c6-70c9-4f19-b1ea-564f41c6a116"))
-	(junction (at 240.03 104.14) (diameter 0) (color 0 0 0 0) (uuid "b3a626a0-acc7-4f4a-8309-15f76ce53201"))
 	(wire (pts (xy 240.030 104.140) (xy 254.000 104.140)) (stroke (width 0) (type default)) (uuid "6ff7fe6d-156c-449c-85c5-5fef4a394284"))
 	(label "EXT_5V" (at 240.030 104.140 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c2069771-ffdb-4a3a-9b4f-0ed535ea3d80"))
 	(wire (pts (xy 254.000 106.680) (xy 248.920 106.680)) (stroke (width 0) (type default)) (uuid "ba86bb2a-04c0-4b6d-8ff3-0cdddf0bc22f"))
 	(label "GND" (at 248.920 106.680 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d50b47f6-53ee-4de7-8fd4-9df36e21e6db"))
-	(wire (pts (xy 217.170 104.140) (xy 210.820 104.140)) (stroke (width 0) (type default)) (uuid "07bf8585-884b-48f7-bb10-37bbae79280d"))
 	(label "+5V" (at 210.820 104.140 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "f72cd4fc-88c1-4144-8477-558e10fefd84"))
 	(symbol (lib_id "power:PWR_FLAG") (at 134.620 153.670 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "5edb57ce-bfc4-44a1-b8ff-267871ed4132") (property "Reference" "#FLG0001" (at 134.620 147.320 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "PWR_FLAG" (at 134.620 149.860 0) (effects (font (size 1.27 1.27)) ))(property "Footprint" "" (at 134.620 153.670 0) (effects (font (size 1.27 1.27)) (hide yes))) (pin "1" (uuid "80ecf14d-6c84-4f71-bf5c-c15ec1153366")) (instances (project "EngModel_KiCad" (path "/e2211401-353e-43c0-9bc9-410687325a6a" (reference "#FLG0001") (unit 1)))))
 	(wire (pts (xy 134.620 153.670) (xy 129.540 153.670)) (stroke (width 0) (type default)) (uuid "fc09e362-fa14-4c28-896a-2197b45f120f"))
@@ -3600,10 +3414,12 @@
 	(text "CS" (exclude_from_sim no) (at 247 61.59 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3f6a8b22-11e9-41ac-a9de-c7bec0a57a0b"))
 	(text "LEDA" (exclude_from_sim no) (at 247 64.13 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "611cad09-47ce-4acc-8caa-fa9eec8e19f6"))
 	(text "Внешнее питание   /   5 В" (exclude_from_sim no) (at 207 86 0) (effects (font (size 1.8 1.8)) (justify left bottom)) (uuid "e1432b54-7e45-46cf-9dc8-554bd284eba8"))
-	(text "Установить D1 или замкнуть JP1 без D1." (exclude_from_sim no) (at 204 126 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "cf224e98-48ab-4566-bd25-57aaed6bc6d6"))
-	(text "D1 защищает только вход J5 от обратного тока." (exclude_from_sim no) (at 204 131 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7a99914c-e6bc-4700-9c77-3fe2431e81ca"))
-	(text "Не подавать питание от USB и J5 одновременно." (exclude_from_sim no) (at 204 136 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1ffbe6c3-9e85-49be-988e-a588b2917cdb"))
+	(text "С D1: плюс БП к J5.1 (EXT_5V)." (exclude_from_sim no) (at 204 116 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "cf224e98-48ab-4566-bd25-57aaed6bc6d6"))
+	(text "Без D1: плюс БП к отверстию D1.1 (катод)." (exclude_from_sim no) (at 204 121 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7a99914c-e6bc-4700-9c77-3fe2431e81ca"))
+	(text "Не подавать внешнее питание и USB одновременно." (exclude_from_sim no) (at 204 136 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1ffbe6c3-9e85-49be-988e-a588b2917cdb"))
 	(text "MCP23017   /   адрес 0x20. Подтяжки RESET, SDA и SCL на модуле." (exclude_from_sim no) (at 35 180 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "5667b266-d15a-443e-a2e7-716b0e116244"))
+	(text "Минус БП к J5.2 (GND) в обоих случаях." (exclude_from_sim no) (at 204 126 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4257835b-6bdc-4828-96b4-3793b56cab18"))
+	(text "Диод блокирует обратный ток только в направлении БП." (exclude_from_sim no) (at 204 131 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "fa0f6653-8550-42de-bc7b-c0a9d8170dfb"))
 	(sheet_instances
 		(path "/"
 			(page "1")
