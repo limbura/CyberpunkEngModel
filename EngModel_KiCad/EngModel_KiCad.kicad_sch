@@ -944,6 +944,7 @@
 			(embedded_fonts no)
 		)
 		(symbol "CustomParts:AirM2M_CORE_ESP32C3"
+			(jumper_pin_groups ("1" "7" "14" "17" "25" "32") ("13" "18" "26") ("16" "31"))
 			(exclude_from_sim yes)
 			(in_bom yes)
 			(on_board yes)
@@ -1618,6 +1619,7 @@
 			(embedded_fonts no)
 		)
 		(symbol "CustomParts:CJMCU_2317_MCP23017"
+			(jumper_pin_groups ("9" "21") ("10" "11"))
 			(exclude_from_sim yes)
 			(in_bom yes)
 			(on_board yes)
@@ -1687,7 +1689,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "CJMCU_2317_MCP23017_THT"
+			(property "ki_fp_filters" "CJMCU_2317_MCP23017_THT*"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -2054,7 +2056,7 @@
 						)
 					)
 				)
-				(pin bidirectional line
+				(pin output line
 					(at 17.78 -25.4 180)
 					(length 5.08)
 					(name "GPB7"
@@ -2234,7 +2236,7 @@
 						)
 					)
 				)
-				(pin bidirectional line
+				(pin output line
 					(at 17.78 2.54 180)
 					(length 5.08)
 					(name "GPA7"
@@ -2537,6 +2539,8 @@
 			(embedded_fonts no)
 		)
 	)
+	(text "Назначение F01–F23 изменено. Перед запуском обновить прошивку по HAND_ETCH.md." (exclude_from_sim no) (at 35 190 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3253acb8-7b04-405b-aefb-d2b485833ba7"))
+	(text "I²C на этой плате   /   SDA — GPIO8, SCL — GPIO2. Обе линии подтянуты к 3,3 В на U2." (exclude_from_sim no) (at 35 185 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a6aa5485-702a-42a3-8848-bc5d01b0943d"))
 	(text "Дисплей   /   шлейф 2,54 мм"
 		(exclude_from_sim no)
 		(at 207 31 0)
@@ -3709,7 +3713,7 @@
 		)
 		(uuid "0601dcfc-6979-4577-8383-39316378872b")
 	)
-	(label "F13"
+	(label "F10"
 		(at 92.71 129.54 0)
 		(effects
 			(font
@@ -3839,7 +3843,7 @@
 		)
 		(uuid "29db3c22-2808-4221-b271-24b02ddaf9aa")
 	)
-	(label "F01"
+	(label "F23"
 		(at 35.56 40.64 180)
 		(effects
 			(font
@@ -3919,7 +3923,7 @@
 		)
 		(uuid "49be780d-ba5c-47e5-812b-373db89d710d")
 	)
-	(label "F12"
+	(label "F14"
 		(at 92.71 127 0)
 		(effects
 			(font
@@ -3929,7 +3933,7 @@
 		)
 		(uuid "4e28db9c-6394-4736-a7cb-4e671e68e0fb")
 	)
-	(label "I2C_SDA"
+	(label "I2C_SCL"
 		(at 96.52 43.18 0)
 		(effects
 			(font
@@ -3969,7 +3973,7 @@
 		)
 		(uuid "59df311b-7cae-485d-9d8f-e4a57f10e774")
 	)
-	(label "F22"
+	(label "F07"
 		(at 92.71 162.56 0)
 		(effects
 			(font
@@ -4049,7 +4053,7 @@
 		)
 		(uuid "70d1cd1f-9c3e-4c22-b28f-4ba6304de5fa")
 	)
-	(label "F17"
+	(label "F16"
 		(at 92.71 149.86 0)
 		(effects
 			(font
@@ -4059,7 +4063,7 @@
 		)
 		(uuid "7a604699-37f7-48f4-9130-6b272689e852")
 	)
-	(label "I2C_SCL"
+	(label "I2C_SDA"
 		(at 96.52 68.58 0)
 		(effects
 			(font
@@ -4119,7 +4123,7 @@
 		)
 		(uuid "8b9c8f3d-3d7e-424e-ba25-b27432feea3d")
 	)
-	(label "F16"
+	(label "F03"
 		(at 92.71 137.16 0)
 		(effects
 			(font
@@ -4139,7 +4143,7 @@
 		)
 		(uuid "928105c0-98f4-4634-847b-0fa8482df522")
 	)
-	(label "F14"
+	(label "F01"
 		(at 92.71 132.08 0)
 		(effects
 			(font
@@ -4239,7 +4243,7 @@
 		)
 		(uuid "aa84cf14-a17f-4613-9ec5-7596989e8ce2")
 	)
-	(label "F04"
+	(label "F19"
 		(at 96.52 66.04 0)
 		(effects
 			(font
@@ -4249,7 +4253,7 @@
 		)
 		(uuid "ac3dfebf-94d2-41ab-97ff-a86410bf9e14")
 	)
-	(label "F19"
+	(label "F09"
 		(at 92.71 154.94 0)
 		(effects
 			(font
@@ -4269,7 +4273,7 @@
 		)
 		(uuid "af99fd88-bf41-4e46-b3ef-d262a83495e3")
 	)
-	(label "F11"
+	(label "F17"
 		(at 92.71 124.46 0)
 		(effects
 			(font
@@ -4279,7 +4283,7 @@
 		)
 		(uuid "b5b0f06b-c23f-4dba-a2be-318709f354ac")
 	)
-	(label "F05"
+	(label "F18"
 		(at 96.52 63.5 0)
 		(effects
 			(font
@@ -4359,7 +4363,7 @@
 		)
 		(uuid "d53f4bd6-cb1d-4cf9-a0fa-e4ad275201a0")
 	)
-	(label "F10"
+	(label "F20"
 		(at 92.71 121.92 0)
 		(effects
 			(font
@@ -4369,7 +4373,7 @@
 		)
 		(uuid "d60617a8-da95-4af4-a616-985c6fa9dac3")
 	)
-	(label "F15"
+	(label "F02"
 		(at 92.71 134.62 0)
 		(effects
 			(font
@@ -4389,7 +4393,7 @@
 		)
 		(uuid "d6f081ec-e46b-4eb9-83c8-d5245a12a108")
 	)
-	(label "F03"
+	(label "F04"
 		(at 96.52 45.72 0)
 		(effects
 			(font
@@ -4419,7 +4423,7 @@
 		)
 		(uuid "dcf7dd8c-611f-4a4b-b501-76075be460b2")
 	)
-	(label "F02"
+	(label "F22"
 		(at 35.56 43.18 180)
 		(effects
 			(font
@@ -4449,7 +4453,7 @@
 		)
 		(uuid "e5bad7c5-aa9e-4e19-b3b6-066fcebb2982")
 	)
-	(label "F07"
+	(label "F15"
 		(at 96.52 53.34 0)
 		(effects
 			(font
@@ -4459,7 +4463,7 @@
 		)
 		(uuid "e5d5a78c-aeb3-4dc1-8ade-228e2e7ee77a")
 	)
-	(label "F21"
+	(label "F06"
 		(at 92.71 160.02 0)
 		(effects
 			(font
@@ -4479,7 +4483,7 @@
 		)
 		(uuid "e72ef08b-201d-42c3-b7c3-1fc5a7021eb4")
 	)
-	(label "F18"
+	(label "F13"
 		(at 92.71 152.4 0)
 		(effects
 			(font
@@ -4489,7 +4493,7 @@
 		)
 		(uuid "e93db20b-e5cf-4092-9dfe-a774e08298e1")
 	)
-	(label "F20"
+	(label "F05"
 		(at 92.71 157.48 0)
 		(effects
 			(font
@@ -4509,7 +4513,7 @@
 		)
 		(uuid "f46ab073-28de-4c95-bba8-e3a6cfd8d8f3")
 	)
-	(label "F06"
+	(label "F12"
 		(at 96.52 50.8 0)
 		(effects
 			(font
@@ -4529,7 +4533,7 @@
 		)
 		(uuid "f72cd4fc-88c1-4144-8477-558e10fefd84")
 	)
-	(label "F23"
+	(label "F11"
 		(at 92.71 165.1 0)
 		(effects
 			(font
@@ -4539,7 +4543,7 @@
 		)
 		(uuid "f74478c9-655a-4444-b880-28faffc39bc4")
 	)
-	(label "F09"
+	(label "F21"
 		(at 35.56 55.88 180)
 		(effects
 			(font
@@ -4581,7 +4585,7 @@
 				)
 			)
 		)
-		(property "Footprint" "CustomParts:CJMCU_2317_MCP23017_THT"
+		(property "Footprint" "CustomParts:CJMCU_2317_MCP23017_THT_HandEtch"
 			(at 69.85 142.24 0)
 			(hide yes)
 			(show_name no)
@@ -4895,7 +4899,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_2x06_P2.54mm_Vertical"
+		(property "Footprint" "CustomParts:PinSocket_2x06_P2.54mm_ClosePack"
 			(at 158.75 95.25 0)
 			(hide yes)
 			(show_name no)
@@ -5005,7 +5009,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_2x06_P2.54mm_Vertical"
+		(property "Footprint" "CustomParts:PinSocket_2x06_P2.54mm_ClosePack"
 			(at 158.75 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -5210,7 +5214,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinSocket_2.54mm:PinSocket_2x06_P2.54mm_Vertical"
+		(property "Footprint" "CustomParts:PinSocket_2x06_P2.54mm_ClosePack"
 			(at 158.75 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -5397,7 +5401,7 @@
 				)
 			)
 		)
-		(property "Footprint" "CustomParts:AirM2M_CORE_ESP32C3_SMD"
+		(property "Footprint" "CustomParts:AirM2M_CORE_ESP32C3_SMD_Edge"
 			(at 66.04 57.15 0)
 			(hide yes)
 			(show_name no)
