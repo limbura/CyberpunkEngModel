@@ -10,7 +10,7 @@
 		(in_pos_files yes)
 		(property "Reference" "U" (at 0 24.13 0) (effects (font (size 1.27 1.27))))
 		(property "Value" "AirM2M_CORE_ESP32C3" (at 0 -24.13 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "CustomParts:AirM2M_CORE_ESP32C3_THT" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "CustomParts:AirM2M_CORE_ESP32C3_SMD" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
 		(property "Datasheet" "https://docs.openluat.com/esp32/esp32c3/board/" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
 		(property "Description" "32-pin AirM2M LuatOS CORE ESP32-C3 development board; see datasheet for restrictions on GPIO8/9/11/18/19 and power connections" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
 		(property "ki_keywords" "AirM2M LuatOS ESP32-C3 development board module CORE" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
